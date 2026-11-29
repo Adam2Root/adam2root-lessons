@@ -1,0 +1,1599 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>OSI and TCP/IP from Zero</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: a lesson track of full-width bands held to 1120px. The seven layer hues (red L1 at the bottom, pink L7 at the top) carry meaning in every widget; brand green is kept for controls and progress. Dark-first, with a designed light theme. */
+:root{
+  --bg:#0D1210; --surface:#141B18; --surface-2:#1B2420; --line:#28342F;
+  --fg:#E6EEE9; --muted:#93A59B;
+  --accent:#3FE38B; --accent-text:#5EEFA1; --on-accent:#04210F;
+  --good:#3FE38B; --bad:#FF7272;
+  --l1:#FF6B5E; --l2:#FFA04A; --l3:#F0CF4A; --l4:#3ED2E2; --l5:#7FA7FF; --l6:#BA96FF; --l7:#FF7EBB;
+  --shadow:0 14px 36px rgba(0,0,0,.38);
+  --f-display:"Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-body:"IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#F2F6F3; --surface:#FFFFFF; --surface-2:#E8EFEA; --line:#D0DBD4;
+    --fg:#0F1B15; --muted:#516358;
+    --accent:#0E8F4D; --accent-text:#0A7A40; --on-accent:#FFFFFF;
+    --good:#0E8A4A; --bad:#C62828;
+    --l1:#D33A2F; --l2:#C2620B; --l3:#957500; --l4:#08879A; --l5:#3561D3; --l6:#7449D1; --l7:#C33077;
+    --shadow:0 12px 30px rgba(15,27,21,.09);
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#F2F6F3; --surface:#FFFFFF; --surface-2:#E8EFEA; --line:#D0DBD4;
+  --fg:#0F1B15; --muted:#516358;
+  --accent:#0E8F4D; --accent-text:#0A7A40; --on-accent:#FFFFFF;
+  --good:#0E8A4A; --bad:#C62828;
+  --l1:#D33A2F; --l2:#C2620B; --l3:#957500; --l4:#08879A; --l5:#3561D3; --l6:#7449D1; --l7:#C33077;
+  --shadow:0 12px 30px rgba(15,27,21,.09);
+  color-scheme:light;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 72px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.wrap{max-width:1120px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.15;text-wrap:balance;margin:0;font-weight:700}
+p{margin:0}
+a{color:var(--accent-text);text-underline-offset:3px}
+code,pre{font-family:var(--f-mono)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+.small{font-size:13.5px;line-height:1.5}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.mini-h{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-bottom:8px}
+.prose{display:grid;gap:14px;max-width:66ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.tag{--c:var(--l1);display:inline-block;font-family:var(--f-mono);font-size:12px;line-height:1.4;padding:3px 9px;border-radius:7px;background:color-mix(in srgb,var(--c) 20%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);color:var(--fg);white-space:nowrap}
+
+/* Buttons and small controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;text-decoration:none;transition:border-color .15s,filter .15s}
+.btn:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sm{padding:7px 12px;font-size:14px;border-radius:9px}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:8px;font-size:13.5px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+input[type="text"],select{font:inherit;font-size:15px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);min-width:0;max-width:100%}
+label{font-size:13.5px;color:var(--muted)}
+
+/* Top navigation */
+.topnav{position:sticky;top:env(safe-area-inset-top,0px);z-index:25;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topnav .wrap{display:flex;align-items:center;gap:16px;min-height:56px}
+.brand{font-family:var(--f-display);font-weight:700;font-size:15px;white-space:nowrap;color:var(--fg);text-decoration:none;display:flex;align-items:center;gap:8px}
+.brand i{width:10px;height:10px;border-radius:3px;background:var(--accent);display:inline-block}
+.navlinks{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1;padding-block:8px}
+.navlinks::-webkit-scrollbar{display:none}
+.navlinks a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;padding:6px 10px;border-radius:8px}
+.navlinks a b{font-family:var(--f-mono);font-weight:500;font-size:12px;margin-right:6px}
+.navlinks a:hover,.navlinks a.on{color:var(--fg);background:var(--surface-2)}
+.navlinks a.on b{color:var(--accent-text)}
+@media (max-width:560px){.brand span{display:none}}
+
+/* Hero */
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,470px);gap:56px;align-items:center;padding-block:64px}
+@media (max-width:920px){.hero .wrap{grid-template-columns:minmax(0,1fr);gap:36px;padding-block:40px 52px}}
+.hero h1{font-size:clamp(2.5rem,6vw,4.3rem);letter-spacing:-.03em;line-height:1}
+.hero h1 em{font-style:normal;color:var(--muted);font-weight:500}
+.lede{font-size:clamp(1.05rem,1.6vw,1.2rem);max-width:54ch;margin-top:20px}
+.hero .kicker{margin-top:14px;color:var(--muted);font-size:15px;max-width:54ch}
+.hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.viz{padding:20px;box-shadow:var(--shadow)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr);align-items:end}
+@media (max-width:420px){.duo{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}}
+.stk{display:flex;flex-direction:column;gap:5px;min-width:0}
+.stk-cap{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);margin-bottom:4px;text-align:center;line-height:1.3}
+.bar{--c:var(--l1);display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--c) 30%,transparent);background:color-mix(in srgb,var(--c) 9%,var(--surface));font-size:13px;transition:background .25s,border-color .25s,transform .25s,opacity .25s,box-shadow .25s;min-width:0}
+.bar b{font-family:var(--f-display);color:var(--c);font-size:14px;min-width:10px}
+.bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bar.on{background:color-mix(in srgb,var(--c) 32%,var(--surface));border-color:var(--c);transform:scale(1.04);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 20%,transparent)}
+.bar.dim{opacity:.38}
+.bar.done::after{content:"✓";margin-left:auto;font-size:11px;color:var(--muted)}
+@media (max-width:420px){.bar{padding:0 7px;gap:5px;font-size:12px}.bar.done::after{display:none}}
+.wire{position:relative;height:32px;margin-inline:6px}
+.wire::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px dashed color-mix(in srgb,var(--l1) 55%,var(--line))}
+.wire .dot{position:absolute;left:0;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--l1);opacity:0;box-shadow:0 0 12px var(--l1)}
+.wire.on .dot{opacity:1;left:calc(100% - 12px);transition:left 1.3s ease-in-out,opacity .2s}
+.wire .wcap{position:absolute;bottom:100%;left:-6px;right:-6px;text-align:center;font-family:var(--f-mono);font-size:10.5px;color:var(--muted);padding-bottom:4px;line-height:1.2}
+@media (max-width:420px){.wire .wcap{font-size:9.5px;left:-12px;right:-12px;white-space:nowrap}}
+.viz-status{margin-top:18px;min-height:52px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:14.5px}
+.chips{display:flex;gap:3px;margin-top:10px;min-height:28px;overflow:hidden}
+.chip{--c:var(--l7);font-family:var(--f-mono);font-size:11.5px;line-height:1.3;padding:5px 8px;border-radius:6px;background:color-mix(in srgb,var(--c) 24%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 60%,transparent);white-space:nowrap;animation:pop .3s ease-out}
+.chip.grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.viz-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+
+/* Lessons */
+.lesson{border-top:1px solid var(--line)}
+.lesson > .wrap{padding-block:72px}
+@media (max-width:700px){.lesson > .wrap{padding-block:52px}}
+.lhead{display:grid;gap:12px;margin-bottom:32px;max-width:70ch}
+.lhead .eyebrow b{color:var(--accent-text);font-weight:500}
+.lhead h2{font-size:clamp(1.8rem,3.6vw,2.6rem);letter-spacing:-.02em}
+.lhead p{font-size:17px}
+.sub{margin-top:48px;display:grid;gap:14px}
+.sub h3{font-size:1.35rem;letter-spacing:-.01em}
+.sub > p{max-width:68ch}
+
+/* Lesson 1 */
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:start}
+@media (max-width:880px){.split{grid-template-columns:minmax(0,1fr);gap:28px}}
+.rules{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rules li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:baseline}
+.rules li > span{font-family:var(--f-mono);font-size:13px;color:var(--accent-text)}
+.mail-h{padding:16px 18px 8px;display:grid;gap:4px}
+.mail-row{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:10px;align-items:center;padding:10px 18px;border-top:1px solid var(--line);font-size:14.5px;line-height:1.4}
+.mail-row .arr{color:var(--muted);text-align:center}
+.mail-row .net{display:flex;gap:8px;align-items:baseline}
+.mail-row .net b{font-family:var(--f-display);color:var(--c);min-width:10px}
+.mail-foot{padding:12px 18px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.mail-cols{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:10px;padding:0 18px 8px}
+
+/* Lesson 2: OSI explorer */
+.osi{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:880px){.osi{grid-template-columns:minmax(0,1fr)}}
+.lstack{display:flex;flex-direction:column;gap:6px}
+.ends{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);padding:2px 4px}
+.lbtn{--c:var(--l1);display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 28%,var(--line));background:color-mix(in srgb,var(--c) 7%,var(--surface));cursor:pointer;transition:background .2s,border-color .2s}
+.lbtn .n{font-family:var(--f-display);font-weight:700;font-size:24px;color:var(--c);line-height:1;text-align:center}
+.lbtn .nm{font-weight:600;font-size:15.5px;display:block;line-height:1.3}
+.lbtn .tg{font-size:13px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.lbtn .pdu{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.lbtn:hover{background:color-mix(in srgb,var(--c) 14%,var(--surface))}
+.lbtn[aria-selected="true"]{background:color-mix(in srgb,var(--c) 22%,var(--surface));border-color:var(--c)}
+.lbtn[aria-selected="true"] .tg,.lbtn[aria-selected="true"] .pdu{color:var(--fg)}
+.ldetail{--c:var(--l1);overflow:hidden;min-width:0}
+.ld-head{padding:22px 24px;background:color-mix(in srgb,var(--c) 13%,var(--surface));border-bottom:1px solid color-mix(in srgb,var(--c) 35%,var(--line));display:flex;gap:20px;align-items:center}
+.ld-num{font-family:var(--f-display);font-weight:700;font-size:60px;line-height:.85;color:var(--c)}
+.ld-head h3{font-size:1.7rem;margin:4px 0 2px}
+.ld-body{padding:22px 24px;display:grid;gap:20px}
+.callout{border-radius:12px;padding:12px 14px;background:var(--surface-2);font-size:15px}
+.callout.brk{background:color-mix(in srgb,var(--bad) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--bad) 30%,var(--line))}
+.inside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:600px){.inside{grid-template-columns:minmax(0,1fr)}}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.item b{font-family:var(--f-mono);font-size:14px;font-weight:600}
+.item span{font-size:14px;color:var(--muted);line-height:1.45}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+@media (max-width:600px){.facts{grid-template-columns:minmax(0,1fr)}}
+.fact{background:var(--surface-2);border-radius:10px;padding:10px 12px}
+.fact dt{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.fact dd{margin:3px 0 0;font-weight:600;font-size:14.5px;line-height:1.4}
+.note{font-size:14px;color:var(--muted);border-left:2px solid var(--line);padding-left:12px}
+.ld-nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:4px}
+.mnemo{margin-top:20px;padding:18px 20px;display:grid;gap:14px}
+.mnemo-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.words{display:flex;flex-wrap:wrap;gap:10px 18px}
+.word{--c:var(--l1);display:grid;gap:0}
+.word .w{font-family:var(--f-display);font-size:22px;font-weight:600;line-height:1.2}
+.word .w b{color:var(--c)}
+.word .ln{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+
+/* Lesson 3: TCP/IP map */
+.map{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);grid-template-rows:auto repeat(7,minmax(48px,auto));row-gap:6px;max-width:760px}
+@media (max-width:480px){.map{grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr)}}
+.map-h{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-bottom:2px;align-self:end}
+.mo{--c:var(--l1);grid-column:1;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 28%,var(--line));background:color-mix(in srgb,var(--c) 7%,var(--surface));font-size:14.5px;transition:background .2s,border-color .2s;min-width:0}
+.mo b{font-family:var(--f-display);color:var(--c)}
+.mo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mo.lit{background:color-mix(in srgb,var(--c) 24%,var(--surface));border-color:var(--c)}
+.mc{--c:var(--l1);grid-column:2;position:relative;opacity:.55;transition:opacity .2s}
+.mc.lit{opacity:1}
+.mc::before{content:"";position:absolute;left:6px;top:10px;bottom:10px;width:12px;border:2px solid var(--c);border-left:0;border-radius:0 8px 8px 0}
+.mc::after{content:"";position:absolute;left:18px;right:4px;top:50%;border-top:2px solid var(--c)}
+.mt{--c:var(--l7);grid-column:3;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:6px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));background:color-mix(in srgb,var(--c) 9%,var(--surface));cursor:pointer;text-align:left;min-width:0;transition:background .2s,border-color .2s}
+.mt strong{font-family:var(--f-display);font-size:17px;line-height:1.2}
+.mt small{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);line-height:1.3}
+.mt:hover{background:color-mix(in srgb,var(--c) 16%,var(--surface))}
+.mt[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 24%,var(--surface));border-color:var(--c)}
+.mt[aria-pressed="true"] small{color:var(--fg)}
+.map-grid{display:grid;grid-template-columns:minmax(0,760px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:1000px){.map-grid{grid-template-columns:minmax(0,1fr)}}
+.map-info{--c:var(--l7);padding:20px;display:grid;gap:12px;border-color:color-mix(in srgb,var(--c) 40%,var(--line))}
+.map-info h4{font-size:1.25rem}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills span{font-family:var(--f-mono);font-size:12.5px;padding:3px 9px;border-radius:7px;background:color-mix(in srgb,var(--c) 18%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:560px}
+th,td{text-align:left;padding:12px 14px;border-top:1px solid var(--line);vertical-align:top;line-height:1.45}
+thead th{border-top:0;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2);font-weight:500}
+thead th.c{--c:var(--l1);color:var(--fg);background:color-mix(in srgb,var(--c) 16%,var(--surface-2))}
+tbody th{font-weight:600;color:var(--muted);font-size:13.5px;white-space:nowrap;width:1%}
+td code{font-size:13.5px}
+
+/* Lesson 4: race + devices */
+.race{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:880px){.race{grid-template-columns:minmax(0,1fr)}}
+.lane{padding:18px;display:grid;gap:12px;align-content:start;min-width:0}
+.lane-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lane-top h4{font-size:1.2rem}
+.seq{width:100%;max-width:440px;height:auto;display:block;margin-inline:auto}
+.seq text{font-family:var(--f-mono)}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+.log li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;align-items:baseline;animation:pop .3s ease-out}
+.log li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--l4);transform:translateY(-1px)}
+.log li.bad::before{background:var(--bad)}
+.race-ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.devices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media (max-width:980px){.devices{grid-template-columns:repeat(2,minmax(0,1fr))}.devices .dev:last-child{grid-column:1/-1}}
+@media (max-width:520px){.devices{grid-template-columns:minmax(0,1fr)}}
+.dev{padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;align-content:start}
+.dev .mini{grid-row:span 3}
+.dev h4{font-size:1rem}
+.dev .lr{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.dev p{font-size:14px;color:var(--muted);line-height:1.45}
+.mini{display:flex;flex-direction:column;gap:2px;width:34px;flex:none}
+.mini i{--c:var(--l1);display:block;height:5px;border-radius:2px;background:var(--line)}
+.mini i.on{background:var(--c)}
+.mini i.part{background:color-mix(in srgb,var(--c) 40%,var(--line))}
+
+/* Lesson 5: lab */
+.lab{display:grid;gap:16px}
+.lab-top{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:16px;align-items:start}
+@media (max-width:940px){.lab-top{grid-template-columns:minmax(0,1fr)}}
+.lab-stacks{padding:18px}
+.lab-stacks .duo{margin-top:22px}
+.lab-msg{display:grid;gap:6px;margin-bottom:4px}
+.lab-msg input{width:100%}
+.lab-view{padding:18px;display:grid;gap:14px;align-content:start;min-width:0}
+.view-bar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.pkt{min-height:250px;display:flex;align-items:center;justify-content:center}
+.box{--c:var(--l4);width:100%;border:2px solid var(--c);border-radius:12px;background:color-mix(in srgb,var(--c) 6%,var(--surface));padding:0 10px 10px;display:flex;flex-direction:column;gap:10px;transition:box-shadow .3s,border-color .3s,background .3s}
+.box > .hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 -10px;width:calc(100% + 20px);padding:8px 12px;border:0;border-bottom:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:9px 9px 0 0;background:color-mix(in srgb,var(--c) 22%,var(--surface));font-family:var(--f-mono);font-size:12.5px;line-height:1.4;cursor:pointer;text-align:left;transition:transform .3s,opacity .3s,background .2s}
+.box > .hdr:hover{background:color-mix(in srgb,var(--c) 32%,var(--surface))}
+.box > .hdr.trl{border-bottom:0;border-top:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:0 0 9px 9px;margin-bottom:-10px}
+.hdr .s{min-width:0;overflow-wrap:anywhere}
+.hdr .u{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:var(--muted)}
+.hdr.picked{outline:2px solid var(--c);outline-offset:-2px}
+.box.hl{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 24%,transparent)}
+.box.enter{animation:wrapIn .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes wrapIn{from{transform:scale(1.07);opacity:0}to{transform:none;opacity:1}}
+.box.peel{border-color:transparent;background:transparent;box-shadow:none}
+.box.peel > .hdr{transform:translateY(-14px);opacity:0}
+.box.peel > .hdr.trl{transform:translateY(14px)}
+.data{--c:var(--l7);border:2px solid var(--c);border-radius:10px;background:color-mix(in srgb,var(--c) 13%,var(--surface));padding:10px 12px;display:grid;gap:4px;min-width:0;transition:box-shadow .3s}
+.data .drow{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.data .u{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.data code{font-size:14px;overflow-wrap:anywhere;line-height:1.5}
+.data.hl{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 24%,transparent)}
+.data.enter{animation:pop .45s ease-out}
+.data.sess{outline:2px dashed var(--l5);outline-offset:5px}
+.stag{font-family:var(--f-mono);font-size:11px;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--l5) 22%,var(--surface));border:1px solid color-mix(in srgb,var(--l5) 55%,transparent)}
+.deliv{font-size:13.5px;font-weight:600;color:var(--good);margin-top:2px}
+.flat-scroll{overflow-x:auto;padding-bottom:4px}
+.flat{display:flex;gap:3px;min-width:min-content}
+.fseg{--c:var(--l4);display:grid;gap:2px;padding:12px 12px;border-radius:8px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--surface));font-family:var(--f-mono);font-size:12.5px;text-align:left;white-space:nowrap;line-height:1.3}
+button.fseg{cursor:pointer}
+.fseg small{color:var(--muted);font-size:11.5px}
+.fseg.grow{flex:1;min-width:150px}
+.fseg.hl{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 26%,transparent)}
+.bits{width:100%;display:grid;gap:12px;min-height:250px;align-content:center}
+.bitstream{font-family:var(--f-mono);font-size:13px;letter-spacing:.05em;color:var(--l1);overflow:hidden;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.bitstream span{display:inline-block;animation:scroll 14s linear infinite}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.wave{width:100%;height:60px;display:block}
+.wave path{fill:none;stroke:var(--l1);stroke-width:2;vector-effect:non-scaling-stroke}
+.wave line{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.insp{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:2px}
+.insp-h{--c:var(--l4);font-size:14px;margin-bottom:4px}
+.insp-h b{color:var(--c)}
+.insp-row{--c:var(--l4);display:grid;grid-template-columns:140px 150px minmax(0,1fr);gap:4px 12px;font-size:13.5px;padding:8px 0;border-top:1px dashed var(--line);line-height:1.45}
+.insp-row .f{font-weight:600}
+.insp-row code{font-size:13px;color:var(--c);overflow-wrap:anywhere}
+@media (max-width:640px){.insp-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.insp-row .muted{grid-column:1/-1}}
+.lab-step{--c:var(--l7);padding:20px 22px;display:grid;gap:14px}
+.step-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.step-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.step-title h3{font-size:1.3rem}
+.step-text{max-width:75ch;font-size:15.5px}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap}
+.progress{display:flex;gap:4px}
+.progress button{flex:1;height:20px;border:0;background:transparent;cursor:pointer;padding:0;position:relative;min-width:0}
+.progress button::before{content:"";position:absolute;left:0;right:0;top:7px;height:6px;border-radius:3px;background:var(--surface-2);transition:background .2s}
+.progress button.done::before{background:color-mix(in srgb,var(--c) 55%,var(--surface-2))}
+.progress button.cur::before{background:var(--c);top:5px;height:10px}
+.progress-lbl{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+
+/* Lesson 6: journey */
+.trip{padding:18px;display:grid;gap:16px}
+.trip-sel{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end}
+.trip-sel .f{display:grid;gap:4px}
+.trip-sel .to{padding-bottom:10px;color:var(--muted)}
+@media (max-width:560px){.trip-sel .f{flex:1 1 100%}.trip-sel select{width:100%}.trip-sel .to{display:none}}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--surface-2);border-radius:12px;padding:12px 14px;min-width:0}
+.stat .v{font-family:var(--f-display);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat .k{font-size:12.5px;color:var(--muted);line-height:1.35}
+.route-panel{margin-top:16px;padding:14px 10px 10px}
+.route-scroll{overflow-x:auto;padding-bottom:4px}
+.route{position:relative;display:grid;grid-template-columns:repeat(9,minmax(100px,1fr));min-width:900px;padding-top:8px}
+.route::before{content:"";position:absolute;left:5%;right:5%;top:39px;border-top:2px dashed var(--line)}
+.node{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 4px 8px;background:none;border:0;cursor:pointer;text-align:center;border-radius:12px}
+.node .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line);transition:border-color .25s,box-shadow .25s,background .25s;color:var(--fg)}
+.node .ic svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.node .nm{font-size:13px;font-weight:600;line-height:1.25}
+.node .wh{font-size:11.5px;color:var(--muted);font-family:var(--f-mono);line-height:1.2}
+.node:hover .ic{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.node.passed .ic{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.node[aria-pressed="true"] .ic{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.pdot{position:absolute;z-index:0;top:33px;left:0;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent),0 0 16px var(--accent);transition:left .9s cubic-bezier(.5,0,.3,1);pointer-events:none}
+.route-ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:10px 8px 2px}
+.hop{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media (max-width:880px){.hop{grid-template-columns:minmax(0,1fr)}}
+.hop-text{padding:20px 22px;display:grid;gap:10px;align-content:start}
+.hop-text h3{font-size:1.35rem}
+.reads{display:flex;gap:12px;align-items:center;font-size:14px;color:var(--muted);padding-top:4px}
+.env{padding:18px 20px;display:grid;gap:10px;align-content:start}
+.env-row{--c:var(--l2);display:grid;gap:3px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--c) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 30%,var(--line))}
+.env-row .k{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.env-row .v{font-family:var(--f-mono);font-size:13.5px;overflow-wrap:anywhere;line-height:1.45}
+.chg{font-size:10.5px;letter-spacing:.04em;padding:1px 6px;border-radius:5px;background:var(--accent);color:var(--on-accent);text-transform:none}
+.env-row.changed{animation:flash 1.1s ease-out}
+@keyframes flash{from{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 45%,transparent)}to{box-shadow:0 0 0 0 transparent}}
+
+/* Lesson 7: practice */
+.sort{padding:20px;display:grid;gap:16px}
+.sort-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.pool{display:flex;flex-wrap:wrap;gap:8px;min-height:44px;align-items:center}
+.cchip{padding:8px 13px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);cursor:pointer;font-size:14.5px;line-height:1.3;transition:border-color .15s,box-shadow .15s}
+.cchip:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.cchip[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.buckets{display:grid;gap:6px}
+.bucket{--c:var(--l1);display:grid;grid-template-columns:160px minmax(0,1fr);gap:10px;align-items:center;min-height:48px;padding:6px 12px;border-radius:12px;border:1px dashed color-mix(in srgb,var(--c) 50%,var(--line));background:color-mix(in srgb,var(--c) 6%,var(--surface));cursor:pointer;text-align:left;width:100%;transition:background .15s,border-color .15s}
+@media (max-width:560px){.bucket{grid-template-columns:minmax(0,1fr)}}
+.bucket .bl{font-weight:600;font-size:14.5px}
+.bucket .bl b{font-family:var(--f-display);color:var(--c);margin-right:8px}
+.bucket .placed{display:flex;flex-wrap:wrap;gap:6px}
+.bucket .placed span{font-size:13px;padding:3px 9px;border-radius:7px;background:color-mix(in srgb,var(--c) 20%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 50%,transparent)}
+.bucket.ready{border-style:solid}
+.bucket.ready:hover,.bucket.over{background:color-mix(in srgb,var(--c) 16%,var(--surface));border-color:var(--c)}
+.feedback{min-height:24px;font-size:14.5px}
+.feedback.ok{color:var(--good)}
+.feedback.no{color:var(--bad)}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.scen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:880px){.scen{grid-template-columns:minmax(0,1fr)}}
+.q{padding:18px;display:grid;gap:12px;align-content:start}
+.q .qq{font-size:15.5px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opt{--c:var(--l1);padding:9px 11px;border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));background:color-mix(in srgb,var(--c) 7%,var(--surface));cursor:pointer;text-align:left;font-size:14px;transition:background .15s}
+.opt:hover:not(:disabled){background:color-mix(in srgb,var(--c) 16%,var(--surface))}
+.opt b{font-family:var(--f-display);color:var(--c);margin-right:6px}
+.opt:disabled{cursor:default}
+.opt:disabled:not(.right):not(.wrong){opacity:.45}
+.opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 15%,var(--surface))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--surface))}
+.why{font-size:14px;background:var(--surface-2);padding:10px 12px;border-radius:10px;line-height:1.5}
+.score-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+
+/* Glossary, next steps, footer */
+.gloss{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;margin:0}
+@media (max-width:880px){.gloss{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.gloss{grid-template-columns:minmax(0,1fr)}}
+.gloss div{padding:12px 0;border-top:1px solid var(--line)}
+.gloss dt{font-weight:600;font-family:var(--f-display)}
+.gloss dd{margin:2px 0 0;font-size:14.5px;color:var(--muted);line-height:1.5}
+.next{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.next{grid-template-columns:minmax(0,1fr)}}
+.next .panel{padding:20px;display:grid;gap:10px;align-content:start}
+.next h3{font-size:1.15rem}
+pre{background:var(--surface-2);padding:12px 14px;border-radius:10px;overflow-x:auto;font-size:14px;margin:0}
+footer{border-top:1px solid var(--line)}
+footer .wrap{padding-block:28px;display:grid;gap:8px;color:var(--muted);font-size:14px}
+
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+
+<nav class="topnav" aria-label="Lessons">
+  <div class="wrap">
+    <a class="brand" href="#top"><i></i><span>Adam2Root</span></a>
+    <div class="navlinks" id="navlinks">
+      <a href="#why"><b>1</b>Why layers</a>
+      <a href="#osi"><b>2</b>OSI model</a>
+      <a href="#tcpip"><b>3</b>TCP/IP model</a>
+      <a href="#inside"><b>4</b>Inside the layers</a>
+      <a href="#encap"><b>5</b>Wrap and unwrap</a>
+      <a href="#journey"><b>6</b>The journey</a>
+      <a href="#practice"><b>7</b>Practice</a>
+      <a href="#glossary"><b>+</b>Glossary</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Networking basics · free lesson</div>
+      <h1 style="margin-top:14px">OSI and TCP/IP <em>from Zero</em></h1>
+      <p class="lede">Every message you send goes down a stack of layers on your computer, travels across the world as electricity, light and radio waves, then climbs back up the same layers on the other side. This page lets you watch it happen, one layer at a time.</p>
+      <p class="kicker">No experience needed. Every term is explained the first time it shows up.</p>
+      <div class="hero-cta">
+        <a class="btn primary" href="#why">Start lesson 1</a>
+        <a class="btn" href="#encap">Jump to the wrap and unwrap lab</a>
+      </div>
+    </div>
+    <figure class="viz panel" style="margin:0" aria-label="Animation: a message goes down seven layers on your computer, across the wire, and up seven layers on the server">
+      <div class="duo">
+        <div class="stk" id="hvA"></div>
+        <div class="wire" id="hvWire"><span class="wcap">the wire</span><span class="dot"></span></div>
+        <div class="stk" id="hvB"></div>
+      </div>
+      <div class="viz-status" id="hvStatus" aria-live="off"></div>
+      <div class="chips" id="hvPkt" aria-hidden="true"></div>
+      <div class="viz-foot">
+        <span class="small muted">Down the layers, across the wire, up the layers.</span>
+        <span style="display:flex;gap:6px">
+          <button type="button" class="btn sm" id="hvPlay" aria-pressed="false">Pause</button>
+          <button type="button" class="btn sm" id="hvStep">Step</button>
+        </span>
+      </div>
+    </figure>
+  </div>
+</header>
+
+<main>
+  <!-- Lesson 1 -->
+  <section class="lesson" id="why">
+    <div class="wrap">
+      <div class="lhead">
+        <div class="eyebrow"><b>Lesson 1 of 7</b> · Why layers</div>
+        <h2>Why networking is split into layers</h2>
+        <p>Getting a message from your laptop to a computer on the other side of the world takes many different jobs. Layers split those jobs up, so each one stays simple.</p>
+      </div>
+      <div class="split">
+        <div class="prose">
+          <p>Think about what has to happen when you send a message. Your app has to put it in a format the other side understands. Something has to keep it private. Something has to find the right program on the other computer, and a path across thousands of networks. And at the very bottom, it all has to become electricity, light or radio waves. One giant set of rules for all of that would be impossible to build, and impossible to fix.</p>
+          <p>So engineers split the work into <b>layers</b>. Each layer follows three rules:</p>
+          <ol class="rules">
+            <li><span>01</span><div>It has <b>one job</b>.</div></li>
+            <li><span>02</span><div>It <b>uses the layer below</b> it and <b>serves the layer above</b> it.</div></li>
+            <li><span>03</span><div>It only "talks" to the <b>same layer on the other computer</b>. Layer 4 on your laptop writes notes that only layer 4 on the server reads.</div></li>
+          </ol>
+          <p>The rules at each layer are called <b>protocols</b>. A protocol is an agreement between two devices about how to talk, like the grammar of a language. HTTP, TCP and IP are all protocols, each at a different layer.</p>
+          <p>The best part for anyone in IT: when something breaks, the layers tell you where to look. When a technician says "it's a layer 1 problem", they mean "check the cable".</p>
+        </div>
+        <div class="panel" aria-label="Layers compared to sending a letter">
+          <div class="mail-h">
+            <div class="eyebrow">Same idea, in the mail</div>
+            <h3 style="font-size:1.2rem">Sending a letter vs. sending data</h3>
+          </div>
+          <div class="mail-cols small muted"><span>In the mail</span><span></span><span>On the network</span></div>
+          <div id="mailRows"></div>
+          <p class="mail-foot">Nobody in the chain needs to understand the whole trip. The truck driver never reads your letter, and a cable never reads your data.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lesson 2 -->
+  <section class="lesson" id="osi">
+    <div class="wrap">
+      <div class="lhead">
+        <div class="eyebrow"><b>Lesson 2 of 7</b> · The OSI model</div>
+        <h2>The OSI model: seven layers</h2>
+        <p>The OSI model (Open Systems Interconnection) was published in 1984 by ISO, an international standards organization. It's the model network people use to describe where a problem is. Start at layer 1, at the bottom, and work your way up.</p>
+      </div>
+      <div class="osi">
+        <div>
+          <div class="ends">↑ closest to you</div>
+          <div class="lstack" id="lstack" role="tablist" aria-label="OSI layers" aria-orientation="vertical"></div>
+          <div class="ends">↓ closest to the cable</div>
+        </div>
+        <div class="ldetail panel" id="ldetail" role="tabpanel" aria-live="polite"></div>
+      </div>
+      <div class="mnemo panel">
+        <div class="mnemo-top">
+          <div>
+            <div class="eyebrow">Remember the order</div>
+            <p class="small muted" id="mnDir" style="margin-top:2px"></p>
+          </div>
+          <div class="seg" role="group" aria-label="Mnemonic direction">
+            <button type="button" id="mnUp" aria-pressed="true">Bottom to top</button>
+            <button type="button" id="mnDown" aria-pressed="false">Top to bottom</button>
+          </div>
+        </div>
+        <div class="words" id="mnWords"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lesson 3 -->
+  <section class="lesson" id="tcpip">
+    <div class="wrap">
+      <div class="lhead">
+        <div class="eyebrow"><b>Lesson 3 of 7</b> · The TCP/IP model</div>
+        <h2>The TCP/IP model: what the internet actually runs on</h2>
+        <p>OSI is great for learning and for describing problems. The real internet, though, was built on a simpler model with four layers, named after its two most important protocols: TCP and IP. Tap a TCP/IP layer to see which OSI layers it covers.</p>
+      </div>
+      <div class="map-grid">
+        <div class="map" id="map"></div>
+        <div class="map-info panel" id="mapInfo" aria-live="polite"></div>
+      </div>
+      <div class="sub">
+        <h3>OSI vs. TCP/IP</h3>
+        <div class="tbl">
+          <table>
+            <thead><tr><th></th><th>OSI model</th><th>TCP/IP model</th></tr></thead>
+            <tbody>
+              <tr><th>Layers</th><td>7</td><td>4</td></tr>
+              <tr><th>Where it came from</th><td>ISO, an international standards body, published in 1984</td><td>US research on the ARPANET, the network that grew into the internet. The ARPANET switched to TCP/IP on January 1, 1983.</td></tr>
+              <tr><th>Used for</th><td>Learning, and describing problems ("it's a layer 2 issue")</td><td>Actually running the internet</td></tr>
+              <tr><th>Strength</th><td>Separates every job clearly</td><td>Matches the real protocols</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small muted">You'll hear both. Interviews usually ask about OSI. Some books also use a 5-layer version that splits network access back into data link and physical. Same ideas, sliced differently.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lesson 4 -->
+  <section class="lesson" id="inside">
+    <div class="wrap">
+      <div class="lhead">
+        <div class="eyebrow"><b>Lesson 4 of 7</b> · Inside the layers</div>
+        <h2>What's inside the layers</h2>
+        <p>Three ideas come up again and again: three kinds of address, two ways to send data, and devices that each read only some of the layers.</p>
+      </div>
+
+      <div class="sub" style="margin-top:0">
+        <h3>Three addresses, three questions</h3>
+        <p>Your data carries three different addresses, each added by a different layer. Beginners often mix them up, so here they are side by side.</p>
+        <div class="tbl">
+          <table>
+            <thead><tr><th></th><th class="c" style="--c:var(--l4)">Port · layer 4</th><th class="c" style="--c:var(--l3)">IP address · layer 3</th><th class="c" style="--c:var(--l2)">MAC address · layer 2</th></tr></thead>
+            <tbody>
+              <tr><th>Example</th><td><code>443</code></td><td><code>203.0.113.10</code></td><td><code>0A:3C:52:1A:7F:09</code></td></tr>
+              <tr><th>Answers</th><td>Which program on the device?</td><td>Which device, anywhere in the world?</td><td>Which device on this local network?</td></tr>
+              <tr><th>Think of it as</th><td>The apartment number</td><td>The street address</td><td>A name tag fixed to the network card</td></tr>
+              <tr><th>Who reads it</th><td>The receiving device</td><td>Every router on the way</td><td>The next device on the local network</td></tr>
+              <tr><th>Changes on the trip?</th><td>No</td><td>The destination never does. Your source IP changes once, at your home router.</td><td>Yes. Every hop gets a brand-new frame with new MAC addresses.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="sub">
+        <h3>TCP or UDP: careful or fast</h3>
+        <p>Layer 4 has two main protocols. <b>TCP</b> sets up a connection first with a three-step "handshake", numbers every piece, and resends anything that gets lost. <b>UDP</b> skips all of that and just sends. Run them side by side: in both, one piece gets lost.</p>
+        <div class="race">
+          <div class="lane panel">
+            <div class="lane-top"><h4>TCP · reliable</h4><span class="small muted">Websites, email, downloads</span></div>
+            <div id="seqTcp"></div>
+            <ul class="log" id="logTcp"></ul>
+          </div>
+          <div class="lane panel">
+            <div class="lane-top"><h4>UDP · fast</h4><span class="small muted">Video calls, games, DNS lookups</span></div>
+            <div id="seqUdp"></div>
+            <ul class="log" id="logUdp"></ul>
+          </div>
+        </div>
+        <div class="race-ctrl">
+          <button type="button" class="btn primary" id="raceGo">Run both</button>
+          <span class="small muted">Time flows down. Each arrow is one message between your computer and the server.</span>
+        </div>
+      </div>
+
+      <div class="sub">
+        <h3>Which layers does each device read?</h3>
+        <p>A device only opens the layers it needs to do its job. The lit bars show how far up each one reads.</p>
+        <div class="devices" id="devices"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lesson 5 -->
+  <section class="lesson" id="encap">
+    <div class="wrap">
+      <div class="lhead">
+        <div class="eyebrow"><b>Lesson 5 of 7</b> · Encapsulation lab</div>
+        <h2>Wrap and unwrap: encapsulation</h2>
+        <p>On the way down, each layer wraps the data in its own <b>header</b>: extra information for the same layer on the other side. That's <b>encapsulation</b>. On the way up, each layer reads its header and removes it: <b>decapsulation</b>. Type a message, then step through.</p>
+      </div>
+      <div class="lab" id="lab">
+        <div class="lab-top">
+          <div class="lab-stacks panel">
+            <div class="lab-msg">
+              <label for="labMsg">Your message (you can change it)</label>
+              <input type="text" id="labMsg" maxlength="40" value="See you at 8?" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="duo">
+              <div class="stk" id="labA"></div>
+              <div class="wire" id="labWire"><span class="wcap">internet</span><span class="dot"></span></div>
+              <div class="stk" id="labB"></div>
+            </div>
+          </div>
+          <div class="lab-view panel">
+            <div class="view-bar">
+              <span class="eyebrow" id="labViewLbl">What the data looks like now</span>
+              <div class="seg" role="group" aria-label="Packet view">
+                <button type="button" id="vNest" aria-pressed="true">Nested boxes</button>
+                <button type="button" id="vFlat" aria-pressed="false">As sent on the wire</button>
+              </div>
+            </div>
+            <div id="labView"></div>
+            <div class="insp" id="labInsp" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="lab-step panel" id="labStep">
+          <div class="step-top">
+            <div class="step-title" id="labTitle"></div>
+            <div class="ctrls">
+              <button type="button" class="btn sm" id="labPrev">← Back</button>
+              <button type="button" class="btn sm primary" id="labNext">Next →</button>
+              <button type="button" class="btn sm" id="labPlay" aria-pressed="false">Play</button>
+            </div>
+          </div>
+          <p class="step-text" id="labText" aria-live="polite"></p>
+          <div>
+            <div class="progress" id="labProg"></div>
+            <div class="progress-lbl"><span>sending ↓</span><span id="labCount"></span><span>receiving ↑</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lesson 6 -->
+  <section class="lesson" id="journey">
+    <div class="wrap">
+      <div class="lhead">
+        <div class="eyebrow"><b>Lesson 6 of 7</b> · The journey</div>
+        <h2>Your packet crosses the world</h2>
+        <p>Pick where you are and where the server is. Then send a packet and follow it through every device on the way. Watch which layers each device opens, and which parts of the "envelope" change.</p>
+      </div>
+      <div class="trip panel">
+        <div class="trip-sel">
+          <div class="f"><label for="jFrom">You are in</label><select id="jFrom"></select></div>
+          <span class="to" aria-hidden="true">→</span>
+          <div class="f"><label for="jTo">The server is in</label><select id="jTo"></select></div>
+        </div>
+        <div class="stats" id="jStats"></div>
+        <p class="small muted">Before this trip, two quick things already happened: DNS looked up the server's IP address, and TCP did its handshake. Those messages made the same kind of trip.</p>
+      </div>
+      <div class="route-panel panel">
+        <div class="route-scroll" id="routeScroll">
+          <div class="route" id="route"></div>
+        </div>
+        <div class="route-ctrl">
+          <div class="ctrls">
+            <button type="button" class="btn sm primary" id="jSend">Send the packet</button>
+            <button type="button" class="btn sm" id="jPrev">← Back</button>
+            <button type="button" class="btn sm" id="jNext">Next hop →</button>
+          </div>
+          <span class="small muted">Simplified: real trips often pass 10 to 20 routers.</span>
+        </div>
+      </div>
+      <div class="hop">
+        <div class="hop-text panel" id="hopText" aria-live="polite"></div>
+        <div class="env panel" id="hopEnv"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lesson 7 -->
+  <section class="lesson" id="practice">
+    <div class="wrap">
+      <div class="lhead">
+        <div class="eyebrow"><b>Lesson 7 of 7</b> · Practice</div>
+        <h2>Test yourself</h2>
+        <p>Two short exercises. First, sort the pieces into the right OSI layer. Then use the layers like a technician: decide where to look first.</p>
+      </div>
+      <div class="sort panel">
+        <div class="sort-top">
+          <h3 style="font-size:1.2rem">Sort it into the right layer</h3>
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="small muted" id="sortScore"></span><button type="button" class="btn sm" id="sortReset">Start over</button></div>
+        </div>
+        <div class="pool" id="pool"></div>
+        <p class="feedback" id="sortFb" aria-live="polite"></p>
+        <div class="buckets" id="buckets"></div>
+      </div>
+      <div class="sub">
+        <div class="score-row">
+          <h3>Which layer would you check first?</h3>
+          <div style="display:flex;gap:12px;align-items:center"><span class="small muted" id="scenScore">0 answered</span><button type="button" class="btn sm" id="scenReset">Start over</button></div>
+        </div>
+        <div class="scen" id="scen"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Glossary and next steps -->
+  <section class="lesson" id="glossary">
+    <div class="wrap">
+      <div class="lhead">
+        <div class="eyebrow"><b>Reference</b> · Glossary</div>
+        <h2>Words to know</h2>
+      </div>
+      <dl class="gloss" id="gloss"></dl>
+      <div class="sub">
+        <h3>Keep going</h3>
+        <div class="next">
+          <div class="panel">
+            <h3>See your own route</h3>
+            <p>On Windows, open Command Prompt and run:</p>
+            <pre><code>tracert 8.8.8.8</code></pre>
+            <p class="small muted">Each line is one router, a layer 3 hop, on your real path to Google's DNS server. Count them and compare with Lesson 6. On Linux or macOS the command is <code>traceroute 8.8.8.8</code> (on some Linux systems you need to install it first).</p>
+          </div>
+          <div class="panel">
+            <h3><a href="https://tryhackme.com/room/osimodelzi" target="_blank" rel="noopener">TryHackMe: OSI Model room</a></h3>
+            <p class="small muted">A beginner room that walks through each layer with questions to answer. A good way to check what stuck from this page. This room needs a paid TryHackMe subscription.</p>
+          </div>
+          <div class="panel">
+            <h3><a href="https://www.wireshark.org/" target="_blank" rel="noopener">Wireshark</a></h3>
+            <p class="small muted">A free program that captures real frames and shows every header, nested exactly like Lesson 5. Only capture on networks you own or have permission to monitor.</p>
+          </div>
+          <div class="panel">
+            <h3><a href="https://www.cloudflare.com/learning/ddos/glossary/open-systems-interconnection-model-osi/" target="_blank" rel="noopener">Cloudflare: What is the OSI model?</a></h3>
+            <p class="small muted">A clear written explanation with diagrams, handy for reading the layers once more in different words.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>OSI and TCP/IP from Zero is part of <a href="https://adam2root.hashnode.dev" target="_blank" rel="noopener">Adam2Root</a>, a free course from zero IT knowledge to a help desk job, and on toward penetration testing.</p>
+    <p class="small">The example IP addresses here (198.51.100.x, 203.0.113.x) come from ranges reserved for documentation, so they never point at a real computer. 192.168.1.20 is a private home address, and the MAC addresses are made up.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var still = function () { return mq.matches; };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var lc = function (n) { return 'var(--l' + n + ')'; };
+  var NAMES = { 1: 'Physical', 2: 'Data link', 3: 'Network', 4: 'Transport', 5: 'Session', 6: 'Presentation', 7: 'Application' };
+  var DOWN = [7, 6, 5, 4, 3, 2, 1];
+
+  /* ---------- Layer content ---------- */
+  var L = {
+    1: {
+      tag: 'Moves the raw signal', unitShort: 'bits', tcpip: 'Network access',
+      job: 'Turns bits (the 1s and 0s computers use) into something that can physically travel: electrical pulses in a copper cable, flashes of light in a fiber optic cable, or radio waves for Wi-Fi. On the other side it turns the signal back into bits. It has no idea what the bits mean.',
+      like: 'the roads, trucks and planes of a delivery company. They carry the package but never open it.',
+      inside: [['Ethernet cables', 'Copper network cables with RJ45 plugs, the ones that click into a laptop or router.'], ['Fiber optic cables', 'Thin strands of glass that carry light. They connect cities and run along the ocean floor.'], ['Wi-Fi radio', 'Radio waves on the 2.4, 5 and 6 GHz bands.'], ['Hubs and repeaters', 'Simple devices that copy or boost the signal without reading it.']],
+      unit: 'Bits', addr: 'None. This layer uses no addresses.', dev: 'Cables, connectors, hubs, repeaters',
+      breaks: 'An unplugged or damaged cable, a dead network port, or a weak Wi-Fi signal two rooms away. The network icon says "not connected".'
+    },
+    2: {
+      tag: 'Delivers inside your local network', unitShort: 'frame', tcpip: 'Network access',
+      job: 'Moves data between two devices on the same local network (your home or office network, called a LAN). It packs bits into frames, stamps each frame with MAC addresses, and checks that each frame arrived undamaged. It never delivers beyond the local network.',
+      like: 'the local mail carrier. They know every house on their street, but they don\'t carry anything past it.',
+      inside: [['Ethernet', 'The rules for wired local networks: how frames are built and sent on a cable.'], ['Wi-Fi (802.11)', 'The same job over radio, with its own frame format.'], ['MAC addresses', 'The hardware address of a network card, like 0A:3C:52:1A:7F:09. Every network card has one.'], ['ARP', 'How a device finds the MAC address that belongs to an IP address on the local network.']],
+      unit: 'Frame', addr: 'MAC address', dev: 'Switches, Wi-Fi access points, network cards',
+      breaks: 'A faulty switch port, or a Wi-Fi network that only lets in approved MAC addresses and yours isn\'t on the list.'
+    },
+    3: {
+      tag: 'Finds the path between networks', unitShort: 'packet', tcpip: 'Internet',
+      job: 'Gives every device an IP address and moves packets from network to network until they reach the right one. Each router on the way reads the destination IP address and picks the next hop: the next router on the path.',
+      like: 'the full address on the envelope, plus the sorting centers that send it toward the right city.',
+      inside: [['IP (Internet Protocol)', 'The addressing system of the internet. IPv4 looks like 192.168.1.20. The newer IPv6 is longer, like 2001:db8::1.'], ['Routers', 'Devices that connect networks and forward packets toward their destination.'], ['Routing tables', 'Each router\'s list of the networks it knows and which way to send traffic for each.'], ['ICMP', 'Small test and error messages. The ping command uses it to check whether a device answers.']],
+      unit: 'Packet', addr: 'IP address', dev: 'Routers',
+      breaks: 'The computer shows an address starting with 169.254 (it never got a real one), the default gateway is wrong, or ping 8.8.8.8 fails.'
+    },
+    4: {
+      tag: 'Delivers to the right program', unitShort: 'segment', tcpip: 'Transport',
+      job: 'A computer runs many programs that use the network at the same time. The transport layer uses port numbers to deliver data to the right one. It also chooses how to send: TCP checks that everything arrives in order and resends what gets lost, while UDP just sends, fast, with no checks.',
+      like: 'the apartment number on the address, plus a choice between tracked registered mail (TCP) and a quick postcard (UDP).',
+      inside: [['TCP', 'Reliable. Sets up a connection with a handshake, numbers every piece and resends anything lost.'], ['UDP', 'Fast and simple. No connection and no resending. Used for video calls, online games and DNS lookups.'], ['Ports', 'Numbers from 0 to 65535 that point to a program. 80 is HTTP, 443 is HTTPS, 53 is DNS.'], ['Firewall rules', 'Many firewalls allow or block traffic by port, for example "allow 443, block the rest".']],
+      unit: 'Segment (TCP) or datagram (UDP)', addr: 'Port number', dev: 'Firewalls often filter at this layer',
+      breaks: 'Ping works and the network looks fine, but a firewall blocks port 443, so secure websites won\'t open.'
+    },
+    5: {
+      tag: 'Keeps the conversation going', unitShort: 'data', tcpip: 'Application',
+      job: 'Opens a conversation (a session) between two programs, keeps it going, and closes it when it\'s done. It keeps your conversations apart, so the video you\'re streaming doesn\'t get mixed up with the file you\'re downloading.',
+      like: 'a phone call. You dial, you talk, you hang up. If the line drops, you call back.',
+      inside: [['Opening and closing', 'Agreeing to start a conversation, and ending it cleanly.'], ['Keeping conversations apart', 'Each session is tracked on its own.'], ['Checkpoints', 'Some systems mark progress, so a long transfer can continue where it stopped.']],
+      unit: 'Data', addr: 'None of its own', dev: 'Software on the two computers',
+      breaks: 'A video call or a remote session keeps dropping, and you have to reconnect.',
+      note: 'Honest note: this is the hardest layer to point at. On today\'s internet, apps and TCP do most of this work themselves, so there\'s rarely a separate session protocol to name.'
+    },
+    6: {
+      tag: 'Makes data readable and private', unitShort: 'data', tcpip: 'Application',
+      job: 'Makes sure both sides read the data the same way. It translates formats, compresses data to make it smaller, and encrypts it so nobody in between can read it.',
+      like: 'translating your letter into a language your friend reads, then sealing it in an envelope only they can open.',
+      inside: [['Encryption', 'Scrambles data so only the receiver can unscramble it. The S in HTTPS (done by a protocol called TLS) is the famous example.'], ['Character encoding', 'The agreement on which number means which letter. UTF-8 is the common one today.'], ['File formats', 'JPEG and PNG for images, MP4 for video: formats both sides understand.'], ['Compression', 'Making data smaller so it travels faster.']],
+      unit: 'Data', addr: 'None', dev: 'Software on the two computers',
+      breaks: 'The browser warns "Your connection is not private" (an encryption certificate problem), or text shows strange symbols like "CafÃ©" instead of "Café" (an encoding mismatch).',
+      note: 'In real software these jobs happen inside the app or in TLS. TLS is usually taught here, though in practice it sits between the app and TCP.'
+    },
+    7: {
+      tag: 'Where your apps talk to the network', unitShort: 'data', tcpip: 'Application',
+      job: 'The top layer, closest to you. It holds the protocols your programs use to ask for things and to answer: a browser asking a web server for a page, or your computer asking DNS for a website\'s IP address.',
+      like: 'what you actually write in the letter, in a format both sides agreed on.',
+      inside: [['HTTP', 'How browsers and web servers talk: "GET me this page", "here it is".'], ['HTTPS', 'HTTP with encryption. The padlock in your browser.'], ['DNS', 'The internet\'s phone book. Turns names like example.com into IP addresses.'], ['More later', 'Email, file transfer and remote login protocols live here too. You\'ll meet them later in the course.']],
+      unit: 'Data (or "message")', addr: 'Names like example.com, which DNS turns into IP addresses', dev: 'Your apps, and the servers they talk to',
+      breaks: 'You can ping 8.8.8.8 but names don\'t load (a DNS problem), or a page shows "404 Not Found", which is an HTTP message from the server.',
+      note: 'Careful: "application layer" doesn\'t mean the app itself (your browser or chat app). It means the protocols the app speaks.'
+    }
+  };
+
+  function stackHTML(cap) {
+    var h = '<div class="stk-cap">' + esc(cap) + '</div>';
+    DOWN.forEach(function (n) { h += '<div class="bar" data-n="' + n + '" style="--c:' + lc(n) + '"><b>' + n + '</b><span>' + NAMES[n] + '</span></div>'; });
+    return h;
+  }
+  function miniHTML(lo, hi, partHi) {
+    var h = '<span class="mini" aria-hidden="true">';
+    DOWN.forEach(function (n) {
+      var cls = (n >= lo && n <= hi) ? 'on' : (partHi && n > hi && n <= partHi ? 'part' : '');
+      h += '<i class="' + cls + '" style="--c:' + lc(n) + '"></i>';
+    });
+    return h + '</span>';
+  }
+
+  /* ---------- Hero animation ---------- */
+  var CHIP = { data: [7, 'data'], enc: [6, 'encrypted data'], tcp: [4, 'TCP'], ip: [3, 'IP'], eth: [2, 'ETH'], fcs: [2, 'FCS'], bits: [1, '01101001 01110100 10110010 01001110 11010010'] };
+  function chipsHTML(list) {
+    return list.map(function (k) { var c = CHIP[k]; var grow = (k === 'data' || k === 'enc' || k === 'bits') ? ' grow' : ''; return '<span class="chip' + grow + '" style="--c:' + lc(c[0]) + '">' + c[1] + '</span>'; }).join('');
+  }
+  var FULL = ['eth', 'ip', 'tcp', 'enc', 'fcs'];
+  var HERO = [
+    { s: 'A', n: 7, t: 'Your app writes the message.', p: ['data'] },
+    { s: 'A', n: 6, t: 'It gets encrypted, so nobody on the way can read it.', p: ['enc'] },
+    { s: 'A', n: 5, t: 'It joins an open conversation with the server.', p: ['enc'] },
+    { s: 'A', n: 4, t: 'TCP adds a header with port numbers.', p: ['tcp', 'enc'] },
+    { s: 'A', n: 3, t: 'IP adds a header with the addresses.', p: ['ip', 'tcp', 'enc'] },
+    { s: 'A', n: 2, t: 'Ethernet wraps it all in a frame.', p: FULL },
+    { s: 'A', n: 1, t: 'The frame leaves as electrical, light or radio signals.', p: ['bits'] },
+    { s: 'W', n: 0, t: 'The signals cross the internet.', p: ['bits'] },
+    { s: 'B', n: 1, t: 'Signals turn back into bits and a frame.', p: FULL },
+    { s: 'B', n: 2, t: 'The frame is checked and the Ethernet wrapper comes off.', p: ['ip', 'tcp', 'enc'] },
+    { s: 'B', n: 3, t: 'The IP address matches, so the IP header comes off.', p: ['tcp', 'enc'] },
+    { s: 'B', n: 4, t: 'Port 443 says which program gets it. TCP header off.', p: ['enc'] },
+    { s: 'B', n: 5, t: 'It\'s matched to the right conversation.', p: ['enc'] },
+    { s: 'B', n: 6, t: 'It gets decrypted.', p: ['data'] },
+    { s: 'B', n: 7, t: 'The app reads your message.', p: ['data'] }
+  ];
+  (function hero() {
+    var A = $('#hvA'), B = $('#hvB'), W = $('#hvWire'), st = $('#hvStatus'), pk = $('#hvPkt'), btn = $('#hvPlay'), stepBtn = $('#hvStep');
+    A.innerHTML = stackHTML('Your computer');
+    B.innerHTML = stackHTML('Server far away');
+    var i = 0, playing = !still(), vis = true, t = null;
+    function show(k) {
+      var s = HERO[k];
+      $$('.bar', A).forEach(function (b) { b.classList.toggle('on', s.s === 'A' && +b.dataset.n === s.n); });
+      $$('.bar', B).forEach(function (b) { b.classList.toggle('on', s.s === 'B' && +b.dataset.n === s.n); });
+      W.classList.toggle('on', s.s === 'W');
+      var label = s.s === 'W' ? 'On the wire' : 'Layer ' + s.n + ' · ' + NAMES[s.n];
+      st.innerHTML = '<span class="tag" style="--c:' + lc(s.n || 1) + '">' + label + '</span><span>' + s.t + '</span>';
+      pk.innerHTML = chipsHTML(s.p);
+    }
+    function sched() {
+      clearTimeout(t);
+      if (playing && vis && !document.hidden) {
+        t = setTimeout(function () { i = (i + 1) % HERO.length; show(i); sched(); }, HERO[i].s === 'W' ? 1800 : 1250);
+      }
+    }
+    function label() { btn.textContent = playing ? 'Pause' : 'Play'; btn.setAttribute('aria-pressed', String(!playing)); }
+    btn.addEventListener('click', function () { playing = !playing; label(); sched(); });
+    stepBtn.addEventListener('click', function () { playing = false; label(); clearTimeout(t); i = (i + 1) % HERO.length; show(i); });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) { vis = es[0].isIntersecting; sched(); }).observe(A.closest('.viz'));
+    }
+    document.addEventListener('visibilitychange', sched);
+    if (!playing) i = 4;
+    show(i); label(); sched();
+  })();
+
+  /* ---------- Lesson 1: mail analogy ---------- */
+  (function mail() {
+    var rows = [
+      [7, 'You write the letter', 'Your app creates the data'],
+      [6, 'Translate it and seal it in a private envelope', 'Format and encrypt it'],
+      [5, 'Note which pen pal conversation it belongs to', 'Keep the conversation going'],
+      [4, 'Write the apartment number', 'Port number: which program'],
+      [3, 'Write the street, city and country', 'IP address: which device, anywhere'],
+      [2, 'The local carrier takes it to the next stop', 'MAC address: the next device nearby'],
+      [1, 'Trucks and planes carry it', 'Cables and radio carry the signal']
+    ];
+    $('#mailRows').innerHTML = rows.map(function (r) {
+      return '<div class="mail-row" style="--c:' + lc(r[0]) + '"><span>' + r[1] + '</span><span class="arr">→</span><span class="net"><b>' + r[0] + '</b><span>' + r[2] + '</span></span></div>';
+    }).join('');
+  })();
+
+  /* ---------- Lesson 2: OSI explorer ---------- */
+  (function osi() {
+    var list = $('#lstack'), panel = $('#ldetail'), cur = 1;
+    list.innerHTML = DOWN.map(function (n) {
+      return '<button type="button" class="lbtn" role="tab" id="lt' + n + '" aria-controls="ldetail" aria-selected="false" tabindex="-1" data-n="' + n + '" style="--c:' + lc(n) + '"><span class="n">' + n + '</span><span style="min-width:0"><span class="nm">' + NAMES[n] + '</span><span class="tg">' + L[n].tag + '</span></span><span class="pdu">' + L[n].unitShort + '</span></button>';
+    }).join('');
+    function render() {
+      var d = L[cur];
+      panel.style.setProperty('--c', lc(cur));
+      panel.setAttribute('aria-labelledby', 'lt' + cur);
+      var items = d.inside.map(function (x) { return '<div class="item"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
+      var down = cur > 1 ? '<button type="button" class="btn sm" data-go="' + (cur - 1) + '">↓ Layer ' + (cur - 1) + ': ' + NAMES[cur - 1] + '</button>' : '<span></span>';
+      var up = cur < 7 ? '<button type="button" class="btn sm primary" data-go="' + (cur + 1) + '">Up to layer ' + (cur + 1) + ': ' + NAMES[cur + 1] + ' ↑</button>' : '<a class="btn sm primary" href="#tcpip">Next: the TCP/IP model →</a>';
+      panel.innerHTML =
+        '<div class="ld-head"><div class="ld-num">' + cur + '</div><div><div class="eyebrow">Layer ' + cur + ' of 7 · in TCP/IP: ' + d.tcpip + '</div><h3>' + NAMES[cur] + '</h3><p class="muted">' + d.tag + '</p></div></div>' +
+        '<div class="ld-body">' +
+        '<div><div class="mini-h">Its job</div><p>' + d.job + '</p></div>' +
+        '<div class="callout"><b>Think of it like</b> ' + d.like + '</div>' +
+        '<div><div class="mini-h">What lives here</div><div class="inside">' + items + '</div></div>' +
+        '<dl class="facts"><div class="fact"><dt>Data is called</dt><dd>' + d.unit + '</dd></div><div class="fact"><dt>Address it uses</dt><dd>' + d.addr + '</dd></div><div class="fact"><dt>Devices</dt><dd>' + d.dev + '</dd></div></dl>' +
+        '<div class="callout brk"><b>When this layer breaks:</b> ' + d.breaks + '</div>' +
+        (d.note ? '<p class="note">' + d.note + '</p>' : '') +
+        '<div class="ld-nav">' + down + up + '</div>' +
+        '</div>';
+    }
+    function sel(n, focus) {
+      cur = n;
+      $$('.lbtn', list).forEach(function (b) {
+        var on = +b.dataset.n === n;
+        b.setAttribute('aria-selected', String(on));
+        b.tabIndex = on ? 0 : -1;
+        if (on && focus) b.focus();
+      });
+      render();
+    }
+    list.addEventListener('click', function (e) { var b = e.target.closest('.lbtn'); if (b) sel(+b.dataset.n); });
+    list.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowUp') { e.preventDefault(); sel(Math.min(7, cur + 1), true); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); sel(Math.max(1, cur - 1), true); }
+      else if (e.key === 'Home') { e.preventDefault(); sel(7, true); }
+      else if (e.key === 'End') { e.preventDefault(); sel(1, true); }
+    });
+    panel.addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) sel(+b.dataset.go); });
+    sel(1);
+
+    var MN = {
+      up: { dir: 'Bottom to top, layer 1 to 7: "Please Do Not Throw Sausage Pizza Away"', words: ['Please', 'Do', 'Not', 'Throw', 'Sausage', 'Pizza', 'Away'], order: [1, 2, 3, 4, 5, 6, 7] },
+      down: { dir: 'Top to bottom, layer 7 to 1: "All People Seem To Need Data Processing"', words: ['All', 'People', 'Seem', 'To', 'Need', 'Data', 'Processing'], order: [7, 6, 5, 4, 3, 2, 1] }
+    };
+    var bUp = $('#mnUp'), bDown = $('#mnDown');
+    function mn(which) {
+      var m = MN[which];
+      bUp.setAttribute('aria-pressed', String(which === 'up'));
+      bDown.setAttribute('aria-pressed', String(which === 'down'));
+      $('#mnDir').textContent = m.dir;
+      $('#mnWords').innerHTML = m.words.map(function (w, k) {
+        var n = m.order[k];
+        return '<span class="word" style="--c:' + lc(n) + '"><span class="w"><b>' + w.charAt(0) + '</b>' + w.slice(1) + '</span><span class="ln">' + n + ' ' + NAMES[n] + '</span></span>';
+      }).join('');
+    }
+    bUp.addEventListener('click', function () { mn('up'); });
+    bDown.addEventListener('click', function () { mn('down'); });
+    mn('up');
+  })();
+
+  /* ---------- Lesson 3: TCP/IP map ---------- */
+  (function map() {
+    var T = [
+      { name: 'Application', osi: [7, 6, 5], c: 7, items: ['HTTP', 'HTTPS', 'DNS', 'TLS encryption'], text: 'Everything the app itself handles: the protocol it speaks (HTTP, DNS), formats and encryption (TLS), and keeping the conversation going. OSI splits this into three layers. TCP/IP keeps it as one, because real apps do all three jobs together.' },
+      { name: 'Transport', osi: [4], c: 4, items: ['TCP', 'UDP', 'Ports'], text: 'The same as OSI layer 4. TCP or UDP carries the data to the right program, which is picked by its port number.' },
+      { name: 'Internet', osi: [3], c: 3, items: ['IP', 'ICMP (ping)', 'Routers'], text: 'The same job as OSI layer 3, with a different name. IP addresses and routers move packets between networks. The name comes from "internetworking": joining many networks into one.' },
+      { name: 'Network access', alt: 'also called the link layer', osi: [2, 1], c: 2, items: ['Ethernet', 'Wi-Fi', 'MAC addresses', 'ARP', 'Cables and radio'], text: 'OSI layers 1 and 2 together: getting frames across one local link, plus the cables and radio waves that carry the signal.' }
+    ];
+    var m = $('#map'), info = $('#mapInfo'), cur = 0;
+    var h = '<div class="map-h" style="grid-column:1;grid-row:1">OSI · 7 layers</div><div class="map-h" style="grid-column:3;grid-row:1">TCP/IP · 4 layers</div>';
+    DOWN.forEach(function (n) { h += '<div class="mo" data-n="' + n + '" style="--c:' + lc(n) + ';grid-row:' + (9 - n) + '"><b>' + n + '</b><span>' + NAMES[n] + '</span></div>'; });
+    T.forEach(function (t, k) {
+      var s = 9 - Math.max.apply(null, t.osi), e = 10 - Math.min.apply(null, t.osi);
+      var range = t.osi.length > 1 ? 'OSI ' + Math.min.apply(null, t.osi) + '–' + Math.max.apply(null, t.osi) : 'OSI ' + t.osi[0];
+      h += '<div class="mc" data-k="' + k + '" style="--c:' + lc(t.c) + ';grid-row:' + s + '/' + e + '"></div>';
+      h += '<button type="button" class="mt" data-k="' + k + '" aria-pressed="false" style="--c:' + lc(t.c) + ';grid-row:' + s + '/' + e + '"><strong>' + t.name + '</strong><small>' + range + '</small></button>';
+    });
+    m.innerHTML = h;
+    function sel(k) {
+      cur = k; var t = T[k];
+      $$('.mt', m).forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.k === k)); });
+      $$('.mc', m).forEach(function (b) { b.classList.toggle('lit', +b.dataset.k === k); });
+      $$('.mo', m).forEach(function (b) { b.classList.toggle('lit', t.osi.indexOf(+b.dataset.n) > -1); });
+      info.style.setProperty('--c', lc(t.c));
+      var osiNames = t.osi.slice().sort().map(function (n) { return n + ' ' + NAMES[n]; }).join(', ');
+      info.innerHTML = '<div class="eyebrow">TCP/IP layer ' + (4 - k) + ' of 4</div><h4>' + t.name + (t.alt ? ' <span class="muted" style="font-weight:500;font-size:.85em">(' + t.alt + ')</span>' : '') + '</h4><p>' + t.text + '</p><div><div class="mini-h">Covers OSI</div><p class="small">' + osiNames + '</p></div><div><div class="mini-h">What lives here</div><div class="pills">' + t.items.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div></div>';
+    }
+    m.addEventListener('click', function (e) { var b = e.target.closest('.mt'); if (b) sel(+b.dataset.k); });
+    sel(0);
+  })();
+
+  /* ---------- Lesson 4: TCP vs UDP sequence diagrams ---------- */
+  (function race() {
+    var TCPM = [
+      { d: 1, t: 'SYN: "Can we talk?"' },
+      { d: -1, t: 'SYN-ACK: "Yes. Ready?"' },
+      { d: 1, t: 'ACK: "Ready."', log: 'Handshake done in 3 messages. The connection is open.' },
+      { d: 1, t: 'Data 1' },
+      { d: 1, t: 'Data 2', lost: true, log: 'Data 2 got lost on the way.', bad: true },
+      { d: 1, t: 'Data 3' },
+      { d: -1, t: 'ACK: "Missing 2"', log: 'The server notices the gap and asks for piece 2 again.' },
+      { d: 1, t: 'Data 2 (resent)' },
+      { d: -1, t: 'ACK: "Got 1, 2, 3"', log: 'Everything arrived, in order. Reliable, but it took 9 messages.' }
+    ];
+    var UDPM = [
+      { d: 1, t: 'Data 1', log: 'No handshake. It just starts sending.' },
+      { d: 1, t: 'Data 2' },
+      { d: 1, t: 'Data 3', lost: true, log: 'Data 3 is lost. Nobody notices, nobody resends it.', bad: true },
+      { d: 1, t: 'Data 4' },
+      { d: 1, t: 'Data 5', log: 'Finished long before TCP. On a live video call, a tiny glitch beats waiting.' }
+    ];
+    var W = 340, X0 = 46, X1 = 294, TOP = 44, STEP = 30;
+    function svg(msgs, id, rows) {
+      var H = TOP + rows * STEP + 10;
+      var s = '<svg class="seq" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Sequence diagram of ' + id.toUpperCase() + ' messages">';
+      s += '<defs><marker id="ah-' + id + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--l4)"></path></marker></defs>';
+      s += '<text x="' + X0 + '" y="16" text-anchor="middle" style="fill:var(--fg);font-size:11.5px;font-weight:600">You</text>';
+      s += '<text x="' + X1 + '" y="16" text-anchor="middle" style="fill:var(--fg);font-size:11.5px;font-weight:600">Server</text>';
+      s += '<line x1="' + X0 + '" y1="24" x2="' + X0 + '" y2="' + (H - 4) + '" style="stroke:var(--line);stroke-width:2;stroke-dasharray:3 4"></line>';
+      s += '<line x1="' + X1 + '" y1="24" x2="' + X1 + '" y2="' + (H - 4) + '" style="stroke:var(--line);stroke-width:2;stroke-dasharray:3 4"></line>';
+      msgs.forEach(function (m, k) {
+        var y = TOP + k * STEP, xa = m.d > 0 ? X0 + 4 : X1 - 4, xb = m.d > 0 ? X1 - 4 : X0 + 4, ya = y + 9, yb = y + 21;
+        if (m.lost) { xb = (xa + xb) / 2; yb = (ya + yb) / 2; }
+        var len = Math.hypot(xb - xa, yb - ya).toFixed(1);
+        var col = m.lost ? 'var(--bad)' : 'var(--l4)';
+        s += '<g class="msg" data-k="' + k + '">';
+        s += '<line class="ln" x1="' + xa + '" y1="' + ya + '" x2="' + xb + '" y2="' + yb + '" data-len="' + len + '" style="stroke:' + col + ';stroke-width:2"' + (m.lost ? '' : ' marker-end="url(#ah-' + id + ')"') + '></line>';
+        s += '<text class="lb" x="' + (W / 2) + '" y="' + (y + 3) + '" text-anchor="middle" style="fill:' + (m.lost ? 'var(--bad)' : 'var(--fg)') + ';font-size:10.5px">' + esc(m.t) + (m.lost ? ' · lost' : '') + '</text>';
+        if (m.lost) s += '<text class="x" x="' + xb + '" y="' + (yb + 5) + '" text-anchor="middle" style="fill:var(--bad);font-size:15px;font-weight:700">✕</text>';
+        s += '</g>';
+      });
+      return s + '</svg>';
+    }
+    var rows = TCPM.length;
+    var boxT = $('#seqTcp'), boxU = $('#seqUdp'), logT = $('#logTcp'), logU = $('#logUdp'), go = $('#raceGo');
+    var timers = [];
+    function logHTML(msgs) { return msgs.filter(function (m) { return m.log; }).map(function (m) { return '<li' + (m.bad ? ' class="bad"' : '') + '>' + m.log + '</li>'; }).join(''); }
+    function staticDraw() {
+      boxT.innerHTML = svg(TCPM, 'tcp', rows);
+      boxU.innerHTML = svg(UDPM, 'udp', rows);
+      logT.innerHTML = logHTML(TCPM);
+      logU.innerHTML = logHTML(UDPM);
+    }
+    function animateLane(box, logEl, msgs, gap) {
+      $$('.msg', box).forEach(function (g) {
+        var ln = $('.ln', g), lb = $('.lb', g), x = $('.x', g), len = ln.getAttribute('data-len'), marker = ln.getAttribute('marker-end');
+        ln.style.strokeDasharray = len; ln.style.strokeDashoffset = len; lb.style.opacity = 0; if (x) x.style.opacity = 0;
+        if (marker) ln.removeAttribute('marker-end');
+        var k = +g.dataset.k, m = msgs[k];
+        timers.push(setTimeout(function () {
+          lb.style.transition = 'opacity .25s'; lb.style.opacity = 1;
+          ln.style.transition = 'stroke-dashoffset .65s ease-in-out'; ln.style.strokeDashoffset = 0;
+          timers.push(setTimeout(function () {
+            if (marker) ln.setAttribute('marker-end', marker);
+            if (x) x.style.opacity = 1;
+            if (m.log) { var li = document.createElement('li'); if (m.bad) li.className = 'bad'; li.textContent = m.log; logEl.appendChild(li); }
+          }, 680));
+        }, 120 + k * gap));
+      });
+    }
+    go.addEventListener('click', function () {
+      timers.forEach(clearTimeout); timers = [];
+      staticDraw();
+      if (still()) return;
+      logT.innerHTML = ''; logU.innerHTML = '';
+      animateLane(boxT, logT, TCPM, 900);
+      animateLane(boxU, logU, UDPM, 260);
+      go.textContent = 'Run again';
+    });
+    staticDraw();
+  })();
+
+  /* ---------- Lesson 4: devices ---------- */
+  (function devices() {
+    var D = [
+      ['Cables, hubs and repeaters', 1, 1, 0, 'Layer 1', 'Carry or boost the signal. They read nothing.'],
+      ['Switches and Wi-Fi access points', 1, 2, 0, 'Layers 1–2', 'Read MAC addresses to deliver frames inside one local network.'],
+      ['Routers', 1, 3, 0, 'Layers 1–3', 'Read IP addresses to move packets between networks.'],
+      ['Firewalls', 1, 4, 7, 'Layers 1–4, some up to 7', 'Allow or block traffic by IP address and port. Newer ones can look all the way up to layer 7.'],
+      ['Computers, phones and servers', 1, 7, 0, 'All 7 layers', 'The endpoints, where data starts and ends, so they use every layer.']
+    ];
+    $('#devices').innerHTML = D.map(function (d) {
+      return '<div class="dev panel">' + miniHTML(d[1], d[2], d[3]) + '<h4>' + d[0] + '</h4><span class="lr">' + d[4] + '</span><p>' + d[5] + '</p></div>';
+    }).join('');
+  })();
+
+  /* ---------- Lesson 5: encapsulation lab ---------- */
+  (function lab() {
+    var S = [
+      { side: 'send', n: 7, wraps: [], data: 'plain', hl: 'data', title: 'Your app creates the data', text: 'You hit Send. The chat app puts your text into a message format its server understands. On the web, that format is <b>HTTP</b>. Nothing is wrapped yet: this is just the data.' },
+      { side: 'send', n: 6, wraps: [], data: 'enc', hl: 'data', title: 'Encrypted, so nobody can read it', text: 'The data is <b>encrypted</b>: scrambled so anyone who grabs it on the way sees only random-looking bytes. Only the server can unscramble it. This is what the padlock and the S in HTTPS mean. (This page only draws a picture of encryption. Real encryption uses much stronger math.)' },
+      { side: 'send', n: 5, wraps: [], data: 'enc', sess: true, hl: 'data', title: 'Part of an open conversation', text: 'The session layer keeps this conversation open and separate from your other ones, like a phone call that stays connected. In real software this step adds no header of its own: the app and the encryption handle it. That\'s why the box only gets a conversation tag.' },
+      { side: 'send', n: 4, wraps: ['tcp'], data: 'enc', hl: 'tcp', title: 'TCP adds port numbers: a segment', text: 'TCP puts its header in front of the data. It holds two port numbers: 51514, a temporary one your computer picked, and 443, the server\'s secure web program. It also numbers the data, so lost pieces can be resent. Data + TCP header = a <b>segment</b>.' },
+      { side: 'send', n: 3, wraps: ['tcp', 'ip'], data: 'enc', hl: 'ip', title: 'IP adds the addresses: a packet', text: 'IP adds its header in front: the <b>source IP</b> (your laptop), the <b>destination IP</b> (the server) and a TTL counter. Every router on the way reads this header and nothing deeper. Segment + IP header = a <b>packet</b>.' },
+      { side: 'send', n: 2, wraps: ['tcp', 'ip', 'eth'], data: 'enc', hl: 'eth', title: 'Ethernet wraps it all: a frame', text: 'Ethernet wraps the packet for the first short hop only, from your laptop to your home router. Look at the destination MAC: it\'s the router\'s, not the server\'s. A trailer at the end holds an error check. Packet + Ethernet header and trailer = a <b>frame</b>. Click any header to see inside it.' },
+      { side: 'send', n: 1, bits: true, title: 'Turned into signals', text: 'The network card turns the whole frame into bits, and the bits into signals: electrical pulses on a copper cable, flashes of light in fiber, or radio waves on Wi-Fi. Layer 1 doesn\'t know or care what the bits mean.' },
+      { side: 'wire', n: 0, bits: true, title: 'Across the internet', text: 'The signal crosses the world through several routers. Each router unwraps the frame, reads the IP header and builds a brand-new frame for the next hop. Lesson 6 follows that trip hop by hop. Here we jump straight to the server.' },
+      { side: 'recv', n: 1, wraps: ['tcp', 'ip', 'eth'], data: 'enc', recv: true, hl: null, title: 'Signals back into a frame', text: 'The server\'s network card turns the signal back into bits, and the bits back into a frame. Now decapsulation starts: each layer reads its own header, removes it and passes the rest up.' },
+      { side: 'recv', n: 2, wraps: ['tcp', 'ip', 'eth'], data: 'enc', recv: true, hl: 'eth', title: 'Data link: check and unwrap the frame', text: 'The data link layer checks the trailer for damage, and checks that the destination MAC is its own. Both are fine, so it removes the Ethernet header and trailer. The MAC addresses are different from the ones your laptop wrote, because the last router on the way built this frame.' },
+      { side: 'recv', n: 3, wraps: ['tcp', 'ip'], data: 'enc', recv: true, hl: 'ip', title: 'Network: is this packet for me?', text: 'The destination IP, 203.0.113.10, is the server\'s own address, so the packet is for it. Two things changed on the way. The source IP is now your home\'s public address, because your home router swapped it (that\'s called <b>NAT</b>). And TTL dropped from 64 to 59, because five routers each subtracted 1. The IP header comes off.' },
+      { side: 'recv', n: 4, wraps: ['tcp'], data: 'enc', recv: true, hl: 'tcp', title: 'Transport: which program gets it?', text: 'TCP reads the destination port, 443, and hands the data to the program listening on that port. It also sends an acknowledgment ("got it") back to your laptop, so nothing needs to be resent. The TCP header comes off.' },
+      { side: 'recv', n: 5, wraps: [], data: 'enc', sess: true, recv: true, hl: 'data', title: 'Session: which conversation?', text: 'The data is matched to your open conversation, so it doesn\'t get mixed up with the thousands of other conversations this server is handling.' },
+      { side: 'recv', n: 6, wraps: [], data: 'plain', recv: true, hl: 'data', title: 'Presentation: decrypt', text: 'The server decrypts the data. The scrambled bytes turn back into your exact words.' },
+      { side: 'recv', n: 7, wraps: [], data: 'plain', recv: true, hl: 'data', deliv: true, title: 'Application: message received', text: 'The chat server reads your message and sends it on to your friend\'s phone, which is another trip just like this one. Every layer on the way down added something, and the same layer on the way up removed it. That\'s <b>encapsulation</b> and <b>decapsulation</b>.' }
+    ];
+    var HDR = {
+      send: {
+        eth: [['Destination MAC', '0A:91:B1:2C:07:5E', 'Your home router. A frame only travels one hop, so it\'s addressed to the next device, not to the server.'], ['Source MAC', '0A:3C:52:1A:7F:09', 'Your laptop\'s network card.'], ['Type', 'IPv4 (0x0800)', 'Tells the receiver that an IP packet is inside.']],
+        ip: [['Source IP', '192.168.1.20', 'Your laptop\'s private address on your home network.'], ['Destination IP', '203.0.113.10', 'The server. This stays the same for the whole trip.'], ['TTL', '64', '"Time to live". It usually starts at 64 or 128, and every router subtracts 1. At 0 the packet is thrown away, so a lost packet can\'t loop forever.'], ['Protocol', '6 (TCP)', 'Says that a TCP segment is inside.']],
+        tcp: [['Source port', '51514', 'A temporary port your computer picked for this conversation, so the reply finds its way back to the right app.'], ['Destination port', '443', 'HTTPS: the server\'s secure web program.'], ['Sequence number', '1', 'Numbers the data so the receiver can put pieces in order and notice missing ones.']]
+      },
+      recv: {
+        eth: [['Destination MAC', '0E:1B:21:3A:9C:44', 'The server\'s network card.'], ['Source MAC', '06:C2:88:5D:10:A3', 'The last router in the data center, not your laptop. Every router builds a fresh frame.'], ['Type', 'IPv4 (0x0800)', 'An IP packet is inside.']],
+        ip: [['Source IP', '198.51.100.7', 'Your home\'s public address. Your home router swapped out 192.168.1.20 on the way (NAT).'], ['Destination IP', '203.0.113.10', 'Unchanged since your laptop wrote it.'], ['TTL', '59', 'It started at 64. Five routers each subtracted 1.'], ['Protocol', '6 (TCP)', 'A TCP segment is inside.']],
+        tcp: [['Source port', '51514', 'Your laptop\'s temporary port. The reply will be sent back to it.'], ['Destination port', '443', 'Tells the server which program gets the data.'], ['Sequence number', '1', 'Lets the server check nothing is missing before it says "got it".']]
+      },
+      fcs: [['Frame check sequence', '4 bytes', 'A number calculated from the whole frame. The receiver calculates it again. If the two numbers differ, the frame was damaged and gets thrown away.']]
+    };
+    var META = { tcp: { n: 4, unit: 'segment', name: 'TCP header' }, ip: { n: 3, unit: 'packet', name: 'IP header' }, eth: { n: 2, unit: 'frame', name: 'Ethernet header' }, fcs: { n: 2, unit: 'trailer', name: 'Ethernet trailer' } };
+
+    var A = $('#labA'), B = $('#labB'), wire = $('#labWire'), view = $('#labView'), insp = $('#labInsp'), title = $('#labTitle'), text = $('#labText'), prog = $('#labProg'), count = $('#labCount'), step = $('#labStep');
+    var prev = $('#labPrev'), next = $('#labNext'), play = $('#labPlay'), msgIn = $('#labMsg'), vNest = $('#vNest'), vFlat = $('#vFlat');
+    A.innerHTML = stackHTML('Your laptop');
+    B.innerHTML = stackHTML('Server');
+    var i = 0, mode = 'nest', pick = null, timer = null, busy = false;
+
+    function msg() { var v = msgIn.value.trim(); return v || 'Hi!'; }
+    function encBytes(str) {
+      var b = new TextEncoder().encode(str), out = [], s = 0x5A;
+      for (var k = 0; k < b.length; k++) { s = (s * 73 + b[k] + 41 + k * 17) & 0xFF; out.push(s); }
+      return out;
+    }
+    function hex(arr) { return arr.map(function (x) { return x.toString(16).padStart(2, '0'); }).join(' '); }
+    function bitsOf(arr) { return arr.map(function (x) { return x.toString(2).padStart(8, '0'); }).join(' '); }
+    function wrapsOf(s) { return s.wraps || []; }
+    function summary(k, side) {
+      if (k === 'tcp') return 'TCP · port 51514 → 443 · seq 1';
+      if (k === 'ip') return side === 'recv' ? 'IP · 198.51.100.7 → 203.0.113.10 · TTL 59' : 'IP · 192.168.1.20 → 203.0.113.10 · TTL 64';
+      if (k === 'eth') return side === 'recv' ? 'ETH · to: server MAC · from: data center router MAC' : 'ETH · to: home router MAC · from: laptop MAC';
+      return 'FCS · error check';
+    }
+    function dataHTML(s, anim) {
+      var enc = s.data === 'enc';
+      var body = enc ? hex(encBytes(msg())) : '"' + esc(msg()) + '"';
+      return '<div class="data' + (s.hl === 'data' ? ' hl' : '') + (s.sess ? ' sess' : '') + (anim === 'data' ? ' enter' : '') + '" style="--c:' + lc(enc ? 6 : 7) + '">' +
+        '<div class="drow"><span class="u">' + (enc ? 'encrypted data' : 'data') + '</span>' + (s.sess ? '<span class="stag">conversation #2 of 3 open</span>' : '') + '</div>' +
+        '<code>' + body + '</code>' +
+        (s.deliv ? '<div class="deliv">✓ Delivered to the chat app, exactly as you typed it</div>' : '') + '</div>';
+    }
+    function nestHTML(s, anim) {
+      var side = s.recv ? 'recv' : 'send', h = dataHTML(s, anim), w = wrapsOf(s);
+      ['tcp', 'ip', 'eth'].forEach(function (k) {
+        if (w.indexOf(k) < 0) return;
+        var m = META[k];
+        h = '<div class="box' + (s.hl === k ? ' hl' : '') + (anim === k ? ' enter' : '') + '" data-k="' + k + '" style="--c:' + lc(m.n) + '">' +
+          '<button type="button" class="hdr' + (pick === k ? ' picked' : '') + '" data-h="' + k + '"><span class="s">' + summary(k, side) + '</span><span class="u">' + m.unit + '</span></button>' +
+          h +
+          (k === 'eth' ? '<button type="button" class="hdr trl' + (pick === 'fcs' ? ' picked' : '') + '" data-h="fcs"><span class="s">FCS · error check</span><span class="u">trailer</span></button>' : '') +
+          '</div>';
+      });
+      return '<div class="pkt">' + h + '</div>';
+    }
+    function flatHTML(s) {
+      var w = wrapsOf(s), segs = [], bytes = new TextEncoder().encode(msg()).length;
+      var eth = w.indexOf('eth') > -1, ip = w.indexOf('ip') > -1, tcp = w.indexOf('tcp') > -1;
+      if (eth) segs.push({ k: 'eth', n: 2, t: 'Ethernet header', b: '14 bytes' });
+      if (ip) segs.push({ k: 'ip', n: 3, t: 'IP header', b: '20 bytes' });
+      if (tcp) segs.push({ k: 'tcp', n: 4, t: 'TCP header', b: '20 bytes' });
+      segs.push({ k: 'data', n: s.data === 'enc' ? 6 : 7, t: s.data === 'enc' ? 'Encrypted data' : 'Data', b: s.data === 'enc' ? 'your message, scrambled' : bytes + ' bytes' });
+      if (eth) segs.push({ k: 'fcs', n: 2, t: 'FCS trailer', b: '4 bytes' });
+      var over = (eth ? 18 : 0) + (ip ? 20 : 0) + (tcp ? 20 : 0);
+      var html = '<div class="flat-scroll"><div class="flat">' + segs.map(function (g) {
+        var cls = 'fseg' + (g.k === 'data' ? ' grow' : '') + (s.hl === g.k ? ' hl' : '');
+        if (g.k === 'data') return '<span class="' + cls + '" style="--c:' + lc(g.n) + '">' + g.t + '<small>' + g.b + '</small></span>';
+        return '<button type="button" class="' + cls + '" data-h="' + g.k + '" style="--c:' + lc(g.n) + '">' + g.t + '<small>' + g.b + '</small></button>';
+      }).join('') + '</div></div>';
+      html += '<p class="small muted">Read left to right: this is the order the bytes leave the network card. ' + (over ? 'Wrapping so far: <b>' + over + ' bytes</b> of headers' + (eth ? ' and trailer' : '') + ', added to every frame no matter how short your message is.' : 'No headers yet.') + '</p>';
+      return html;
+    }
+    function bitsHTML(s) {
+      var stream = '10101010 10101010 10101010 10101010 10101010 10101010 10101010 10101011 ' + bitsOf(encBytes(msg() + ' frame'));
+      var flat = stream.replace(/ /g, '').slice(0, 48), d = '', x = 0;
+      for (var k = 0; k < flat.length; k++) { var y = flat[k] === '1' ? 10 : 50; d += (k === 0 ? 'M0 ' + y : ' V' + y) + ' H' + (x + 10); x += 10; }
+      return '<div class="bits"><div class="bitstream" aria-hidden="true"><span>' + stream + ' ' + stream + ' </span></div>' +
+        '<svg class="wave" viewBox="0 0 480 60" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="30" x2="480" y2="30"></line><path d="' + d + '"></path></svg>' +
+        '<p class="small muted">' + (s.side === 'wire' ? 'Somewhere under the ocean or along a highway, your frame is just light pulses in a glass fiber.' : 'A frame on the wire starts with a <b>preamble</b>: 7 bytes of 10101010 that help the receiver lock on to the signal, then 10101011 to say "frame starts now". The headers, data and trailer follow, all as 1s and 0s.') + ' The wave above is simplified: high for 1, low for 0.</p></div>';
+    }
+    function inspKey(s) {
+      var w = wrapsOf(s);
+      if (pick && (w.indexOf(pick) > -1 || (pick === 'fcs' && w.indexOf('eth') > -1))) return pick;
+      return (s.hl === 'tcp' || s.hl === 'ip' || s.hl === 'eth') ? s.hl : null;
+    }
+    function inspHTML(s) {
+      if (s.bits) return '';
+      var k = inspKey(s), side = s.recv ? 'recv' : 'send';
+      if (!k) return '<p class="small muted">' + (wrapsOf(s).length ? 'Click a header to see what\'s inside it.' : 'No headers yet. They get added from layer 4 down.') + '</p>';
+      var rows = k === 'fcs' ? HDR.fcs : HDR[side][k], m = META[k];
+      return '<div class="insp-h" style="--c:' + lc(m.n) + '"><b>' + m.name + '</b> <span class="muted">· layer ' + m.n + ' · example values</span></div>' +
+        rows.map(function (r) { return '<div class="insp-row" style="--c:' + lc(m.n) + '"><span class="f">' + r[0] + '</span><code>' + r[1] + '</code><span class="muted">' + r[2] + '</span></div>'; }).join('');
+    }
+    function paintStacks(s) {
+      $$('.bar', A).forEach(function (b) {
+        var n = +b.dataset.n, on = s.side === 'send' && n === s.n;
+        b.classList.toggle('on', on);
+        b.classList.toggle('dim', s.side === 'send' && n < s.n);
+        b.classList.toggle('done', s.side !== 'send' || n > s.n);
+      });
+      $$('.bar', B).forEach(function (b) {
+        var n = +b.dataset.n;
+        b.classList.toggle('on', s.side === 'recv' && n === s.n);
+        b.classList.toggle('dim', s.side !== 'recv' || n > s.n);
+        b.classList.toggle('done', s.side === 'recv' && n < s.n);
+      });
+      wire.classList.toggle('on', s.side === 'wire');
+    }
+    function render(anim) {
+      var s = S[i];
+      paintStacks(s);
+      view.innerHTML = s.bits ? bitsHTML(s) : (mode === 'nest' ? nestHTML(s, anim) : flatHTML(s));
+      insp.innerHTML = inspHTML(s);
+      insp.hidden = !!s.bits;
+      var c = lc(s.n || 1);
+      step.style.setProperty('--c', c);
+      var tag = s.side === 'wire' ? 'On the wire' : (s.side === 'send' ? 'Sending' : 'Receiving') + ' · layer ' + s.n + ' ' + NAMES[s.n];
+      title.innerHTML = '<span class="tag" style="--c:' + c + '">' + tag + '</span><h3>' + s.title + '</h3>';
+      text.innerHTML = s.text;
+      prog.innerHTML = S.map(function (x, k) {
+        return '<button type="button" data-k="' + k + '" aria-label="Step ' + (k + 1) + ': ' + esc(x.title) + '"' + (k === i ? ' aria-current="step"' : '') + ' class="' + (k < i ? 'done' : '') + (k === i ? ' cur' : '') + '" style="--c:' + lc(x.n || 1) + '"></button>';
+      }).join('');
+      count.textContent = 'Step ' + (i + 1) + ' of ' + S.length;
+      prev.disabled = i === 0;
+      next.disabled = i === S.length - 1;
+    }
+    function go(j, auto) {
+      if (busy || j < 0 || j >= S.length || j === i) return;
+      if (!auto) stop();
+      var a = S[i], b = S[j], wa = wrapsOf(a), wb = wrapsOf(b), anim = null;
+      if (j === i + 1) {
+        if (b.side === 'send' && wb.length > wa.length) anim = wb[wb.length - 1];
+        else if (a.data && b.data && a.data !== b.data) anim = 'data';
+      }
+      var done = function () { i = j; pick = null; render(anim); };
+      var peel = j === i + 1 && a.recv && b.recv && !a.bits && wb.length < wa.length && mode === 'nest' && !still();
+      if (peel) {
+        var outer = view.querySelector('.pkt > .box');
+        if (outer) { outer.classList.add('peel'); busy = true; setTimeout(function () { busy = false; done(); }, 340); return; }
+      }
+      done();
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } play.textContent = 'Play'; play.setAttribute('aria-pressed', 'false'); }
+    play.addEventListener('click', function () {
+      if (timer) { stop(); return; }
+      if (i === S.length - 1) { i = 0; pick = null; render(null); }
+      play.textContent = 'Pause'; play.setAttribute('aria-pressed', 'true');
+      timer = setInterval(function () { if (i >= S.length - 1) { stop(); return; } go(i + 1, true); }, 3800);
+    });
+    prev.addEventListener('click', function () { go(i - 1); });
+    next.addEventListener('click', function () { go(i + 1); });
+    prog.addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (!b) return; stop(); var k = +b.dataset.k; if (k === i + 1) { go(k, true); } else { i = k; pick = null; render(null); } });
+    view.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-h]'); if (!b) return;
+      pick = b.dataset.h;
+      $$('[data-h]', view).forEach(function (x) { x.classList.toggle('picked', x.dataset.h === pick); });
+      insp.innerHTML = inspHTML(S[i]);
+    });
+    msgIn.addEventListener('input', function () { render(null); });
+    function setMode(m) { mode = m; vNest.setAttribute('aria-pressed', String(m === 'nest')); vFlat.setAttribute('aria-pressed', String(m === 'flat')); render(null); }
+    vNest.addEventListener('click', function () { setMode('nest'); });
+    vFlat.addEventListener('click', function () { setMode('flat'); });
+    $('#lab').addEventListener('keydown', function (e) {
+      if (e.target === msgIn) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(i + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1); }
+    });
+    render(null);
+  })();
+
+  /* ---------- Lesson 6: journey ---------- */
+  (function journey() {
+    var CITIES = [
+      { id: 'nyc', name: 'New York', country: 'the USA', short: 'USA', lat: 40.71, lon: -74.01, grp: 'am' },
+      { id: 'sao', name: 'São Paulo', country: 'Brazil', short: 'Brazil', lat: -23.55, lon: -46.63, grp: 'am' },
+      { id: 'lon', name: 'London', country: 'the UK', short: 'UK', lat: 51.51, lon: -0.13, grp: 'eu' },
+      { id: 'lag', name: 'Lagos', country: 'Nigeria', short: 'Nigeria', lat: 6.52, lon: 3.38, grp: 'eu' },
+      { id: 'tlv', name: 'Tel Aviv', country: 'Israel', short: 'Israel', lat: 32.09, lon: 34.78, grp: 'eu' },
+      { id: 'bom', name: 'Mumbai', country: 'India', short: 'India', lat: 19.08, lon: 72.88, grp: 'eu' },
+      { id: 'tyo', name: 'Tokyo', country: 'Japan', short: 'Japan', lat: 35.68, lon: 139.69, grp: 'eu' },
+      { id: 'syd', name: 'Sydney', country: 'Australia', short: 'Australia', lat: -33.87, lon: 151.21, grp: 'oc' }
+    ];
+    var ICON = {
+      laptop: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>',
+      router: '<svg viewBox="0 0 24 24"><rect x="3" y="12" width="18" height="7" rx="2"/><path d="M7 12V7M17 12V7M7 15.5h.01M10 15.5h.01"/></svg>',
+      isp: '<svg viewBox="0 0 24 24"><path d="M4 21V6l8-3 8 3v15"/><path d="M9 21v-5h6v5M8 9h2M14 9h2M8 12.5h2M14 12.5h2"/></svg>',
+      ix: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v7M12 15v7M2 12h7M15 12h7"/><circle cx="12" cy="2.5" r=".5"/><circle cx="12" cy="21.5" r=".5"/></svg>',
+      cable: '<svg viewBox="0 0 24 24"><path d="M2 9c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2.2 5-1.5"/><path d="M2 15c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2.2 5-1.5"/></svg>',
+      dc: '<svg viewBox="0 0 24 24"><rect x="3" y="12" width="18" height="7" rx="2"/><path d="M7 12V8h10v4M7 15.5h.01M10 15.5h.01M12 8V5"/></svg>',
+      sw: '<svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="2"/><path d="M6 12h.01M9 12h.01M12 12h.01M15 12h.01M18 12h.01"/></svg>',
+      server: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="7" rx="1.5"/><rect x="4" y="14" width="16" height="7" rx="1.5"/><path d="M8 6.5h.01M8 17.5h.01"/></svg>'
+    };
+    var from = $('#jFrom'), to = $('#jTo'), route = $('#route'), scroller = $('#routeScroll'), hopText = $('#hopText'), hopEnv = $('#hopEnv'), stats = $('#jStats');
+    var send = $('#jSend'), jPrev = $('#jPrev'), jNext = $('#jNext');
+    var opts = CITIES.map(function (c) { return '<option value="' + c.id + '">' + c.name + ', ' + c.short + '</option>'; }).join('');
+    from.innerHTML = opts; to.innerHTML = opts;
+    from.value = 'lon'; to.value = 'tyo';
+    var hops = [], cur = 0, timer = null, lastCur = -1;
+    function city(id) { return CITIES.filter(function (c) { return c.id === id; })[0]; }
+    function km(a, b) {
+      var R = 6371, r = function (d) { return d * Math.PI / 180; };
+      var dLat = r(b.lat - a.lat), dLon = r(b.lon - a.lon);
+      var h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.pow(Math.sin(dLon / 2), 2);
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+    function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+    function build(a, b) {
+      var d = km(a, b), ocean = a.grp !== b.grp, ms = d / 200;
+      var rb = 'a router in ' + b.short;
+      return [
+        { icon: 'laptop', name: 'Your laptop', where: a.name, L: [1, 7], f: ['your laptop', 'your home router'], src: '192.168.1.20', ttl: 64, ch: [],
+          text: 'Your laptop builds the frame exactly like in Lesson 5: data, TCP header, IP header, Ethernet frame. The frame goes over Wi-Fi to your home router, the first hop. The destination IP is the server in ' + b.name + ', but the destination MAC is your router\'s.' },
+        { icon: 'router', name: 'Home router', where: a.name, L: [1, 3], f: ['your home router', 'your ISP\'s router'], src: '198.51.100.7', ttl: 63, ch: ['frame', 'src', 'ttl'],
+          text: 'One box, several jobs. Its Wi-Fi access point receives the radio signal (layers 1 and 2). Its router part reads the IP header (layer 3), sees the server isn\'t on your home network, and forwards the packet to your internet provider. On the way out it swaps your private IP for your home\'s single public IP. That\'s <b>NAT</b>, and it\'s why every device in your home can share one public address. It also subtracts 1 from TTL.' },
+        { icon: 'isp', name: 'Your ISP', where: a.name, L: [1, 3], f: ['your ISP\'s router', 'an exchange router'], src: '198.51.100.7', ttl: 62, ch: ['frame', 'ttl'],
+          text: 'Your ISP (internet service provider) is the company you pay for internet. Its routers read only the destination IP and check their routing table: which neighbor gets this packet closer to 203.0.113.10? Then they build a new frame for that next hop.' },
+        { icon: 'ix', name: 'Internet exchange', where: a.short, L: [1, 3], f: ['an exchange router', rb], src: '198.51.100.7', ttl: 61, ch: ['frame', 'ttl'],
+          text: 'Networks hand traffic to each other at meeting points such as internet exchange points (IXPs): buildings full of routers where many networks connect. Here your packet moves onto a long-distance network heading for ' + b.country + '.' },
+        { icon: 'cable', name: ocean ? 'Undersea cable' : 'Long-haul fiber', where: fmt(d) + ' km', L: [1, 1], same: true, f: ['an exchange router', rb], src: '198.51.100.7', ttl: 61, ch: [],
+          text: (ocean ? 'This trip crosses an ocean, so your packet travels as pulses of light through an undersea cable lying on the seabed. ' : 'Your packet travels as pulses of light through long-distance fiber, over land or along the seabed. ') + 'Cables, and the repeaters that boost the light on the way, don\'t read any headers. They\'re pure layer 1. The straight-line distance is ' + fmt(d) + ' km, and light in fiber covers about 200 km every millisecond, so this part takes at least ' + Math.max(1, Math.round(ms)) + ' ms.' },
+        { icon: 'router', name: 'Backbone router', where: b.short, L: [1, 3], f: [rb, 'the data center router'], src: '198.51.100.7', ttl: 60, ch: ['frame', 'ttl'],
+          text: 'A router in ' + b.country + ' receives the packet. Like every router, it opens the frame, reads the IP header, subtracts 1 from TTL and forwards the packet toward the network that hosts the server.' },
+        { icon: 'dc', name: 'Data center router', where: b.name, L: [1, 3], f: ['the data center router', 'the server'], src: '198.51.100.7', ttl: 59, ch: ['frame', 'ttl'],
+          text: 'The server\'s data center. This router knows 203.0.113.10 is on its own local network, so it uses ARP to find the server\'s MAC address and builds the final frame, addressed straight to the server.' },
+        { icon: 'sw', name: 'Switch', where: b.name, L: [1, 2], same: true, f: ['the data center router', 'the server'], src: '198.51.100.7', ttl: 59, ch: [],
+          text: 'A switch reads only the destination MAC in the frame and sends it out of the one port where the server is plugged in. It never looks at the IP address, and it doesn\'t change the frame.' },
+        { icon: 'server', name: 'The server', where: b.name, L: [1, 7], arrive: true, f: ['the data center router', 'the server'], src: '198.51.100.7', ttl: 59, ch: [],
+          text: 'Arrived. The server unwraps it all the way up to layer 7, like the receiving side of Lesson 5, reads your request and sends a reply. The reply makes the same kind of trip back to you, with the addresses swapped.' }
+      ];
+    }
+    function readsText(Lr) {
+      if (Lr[1] === 7) return 'Uses all 7 layers. It\'s an endpoint, where the data starts or ends.';
+      if (Lr[1] === 3) return 'Opens layers 1 to 3. It reads the IP header and nothing deeper.';
+      if (Lr[1] === 2) return 'Opens layers 1 and 2. It reads only the MAC address.';
+      return 'Layer 1 only. It carries the signal without reading anything.';
+    }
+    function drawStats(a, b) {
+      var d = km(a, b), ms = d / 200;
+      stats.innerHTML =
+        '<div class="stat"><div class="v">' + fmt(d) + ' km</div><div class="k">straight-line distance, ' + a.name + ' to ' + b.name + '</div></div>' +
+        '<div class="stat"><div class="v">≥ ' + Math.max(1, Math.round(ms)) + ' ms</div><div class="k">one way, at the speed of light in fiber</div></div>' +
+        '<div class="stat"><div class="v">≥ ' + Math.max(1, Math.round(ms * 2)) + ' ms</div><div class="k">there and back. Real routes are longer, so real times are higher</div></div>' +
+        '<div class="stat"><div class="v">5</div><div class="k">routers in this sketch, each subtracting 1 from TTL</div></div>';
+    }
+    function drawRoute() {
+      route.innerHTML = hops.map(function (h, k) {
+        return '<button type="button" class="node" data-k="' + k + '" aria-pressed="false" aria-label="Hop ' + (k + 1) + ': ' + esc(h.name) + ', ' + esc(h.where) + '"><span class="ic">' + ICON[h.icon] + '</span>' + miniHTML(h.L[0], h.L[1]) + '<span class="nm">' + esc(h.name) + '</span><span class="wh">' + esc(h.where) + '</span></button>';
+      }).join('') + '<span class="pdot" id="pdot" aria-hidden="true"></span>';
+    }
+    function placeDot(smooth) {
+      var node = route.children[cur], dot = $('#pdot');
+      if (!node || !dot) return;
+      if (!smooth) dot.style.transition = 'none';
+      dot.style.left = (node.offsetLeft + node.offsetWidth / 2) + 'px';
+      if (!smooth) { void dot.offsetWidth; dot.style.transition = ''; }
+      var target = node.offsetLeft - scroller.clientWidth / 2 + node.offsetWidth / 2;
+      if (scroller.scrollWidth > scroller.clientWidth) {
+        try { scroller.scrollTo({ left: target, behavior: (smooth && !still()) ? 'smooth' : 'auto' }); } catch (e) { scroller.scrollLeft = target; }
+      }
+    }
+    function envRow(n, k, v, chips, changed) {
+      return '<div class="env-row' + (changed ? ' changed' : '') + '" style="--c:' + lc(n) + '"><span class="k">' + k + chips + '</span><span class="v">' + v + '</span></div>';
+    }
+    function paint(smooth) {
+      var h = hops[cur], fresh = cur !== lastCur;
+      $$('.node', route).forEach(function (b, k) { b.setAttribute('aria-pressed', String(k === cur)); b.classList.toggle('passed', k < cur); });
+      placeDot(smooth);
+      hopText.innerHTML = '<div class="eyebrow">Hop ' + (cur + 1) + ' of ' + hops.length + ' · ' + esc(h.where) + '</div><h3>' + esc(h.name) + '</h3><p>' + h.text + '</p><p class="reads">' + miniHTML(h.L[0], h.L[1]) + '<span>' + readsText(h.L) + '</span></p>';
+      var fCh = fresh && h.ch.indexOf('frame') > -1, pCh = fresh && (h.ch.indexOf('src') > -1 || h.ch.indexOf('ttl') > -1);
+      var fChips = h.ch.indexOf('frame') > -1 ? '<span class="chg">new frame</span>' : '';
+      var pChips = (h.ch.indexOf('src') > -1 ? '<span class="chg">source IP swapped (NAT)</span>' : '') + (h.ch.indexOf('ttl') > -1 ? '<span class="chg">TTL −1</span>' : '');
+      var fVal = h.same ? 'from ' + h.f[0] + ' → to ' + h.f[1] + '<br><span class="muted">' + (h.icon === 'sw' ? 'Unchanged: switches don\'t rewrite frames.' : 'Unchanged: a cable doesn\'t change anything.') + '</span>' : 'from ' + h.f[0] + ' → to ' + h.f[1];
+      hopEnv.innerHTML = '<div class="eyebrow">The envelope ' + (h.arrive ? 'as it arrives' : 'as it leaves this device') + '</div>' +
+        envRow(2, 'Frame · layer 2', fVal, fChips, fCh) +
+        envRow(3, 'Packet · layer 3', 'from ' + h.src + ' → to 203.0.113.10<br>TTL ' + h.ttl, pChips, pCh) +
+        envRow(4, 'Segment · layer 4', 'port 51514 → 443', '', false) +
+        '<p class="small muted">The frame is rebuilt at every router. The destination IP never changes. That split is the core of how the internet works.</p>';
+      jPrev.disabled = cur === 0;
+      jNext.disabled = cur === hops.length - 1;
+      lastCur = cur;
+    }
+    function stopSend() { if (timer) { clearInterval(timer); timer = null; } send.textContent = 'Send the packet'; }
+    function rebuild() {
+      var a = city(from.value), b = city(to.value);
+      hops = build(a, b); cur = 0; lastCur = -1;
+      drawStats(a, b); drawRoute(); paint(false);
+    }
+    function fixSame(changed) {
+      if (from.value !== to.value) return;
+      var other = changed === from ? to : from, idx = CITIES.map(function (c) { return c.id; }).indexOf(changed.value);
+      other.value = CITIES[(idx + 1) % CITIES.length].id;
+    }
+    from.addEventListener('change', function () { stopSend(); fixSame(from); rebuild(); });
+    to.addEventListener('change', function () { stopSend(); fixSame(to); rebuild(); });
+    route.addEventListener('click', function (e) { var b = e.target.closest('.node'); if (!b) return; stopSend(); cur = +b.dataset.k; paint(true); });
+    jPrev.addEventListener('click', function () { stopSend(); if (cur > 0) { cur--; paint(true); } });
+    jNext.addEventListener('click', function () { stopSend(); if (cur < hops.length - 1) { cur++; paint(true); } });
+    send.addEventListener('click', function () {
+      if (timer) { stopSend(); return; }
+      cur = 0; lastCur = -1; paint(false);
+      send.textContent = 'Pause';
+      timer = setInterval(function () {
+        if (cur >= hops.length - 1) { stopSend(); return; }
+        cur++; paint(true);
+        if (cur >= hops.length - 1) stopSend();
+      }, still() ? 900 : 1600);
+    });
+    var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { placeDot(false); }, 120); });
+    rebuild();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { placeDot(false); });
+  })();
+
+  /* ---------- Lesson 7: sort game ---------- */
+  (function sorter() {
+    var SORT = [
+      ['Ethernet cable', 1, 'Cables carry the raw signal: layer 1, Physical.'],
+      ['1s and 0s as electrical pulses', 1, 'Turning bits into signals is the Physical layer\'s whole job.'],
+      ['MAC address', 2, 'MAC addresses identify devices on the local network: layer 2, Data link.'],
+      ['Switch', 2, 'A switch reads MAC addresses in frames: layer 2.'],
+      ['IP address', 3, 'IP addresses let the Network layer find a path between networks: layer 3.'],
+      ['Router', 3, 'Routers read IP addresses and forward packets: layer 3.'],
+      ['Port 443', 4, 'Ports point to the right program, which is the Transport layer\'s job: layer 4.'],
+      ['TCP', 4, 'TCP is a Transport layer protocol: reliable, in-order delivery. Layer 4.'],
+      ['Opening and closing a conversation', 5, 'Managing conversations is the Session layer\'s job: layer 5.'],
+      ['Encryption', 6, 'Encryption is taught as a Presentation layer job: layer 6.'],
+      ['HTTP', 7, 'HTTP is what browsers and web servers speak: layer 7, Application.'],
+      ['DNS', 7, 'DNS is an Application layer protocol (7), even though it helps find IP addresses.']
+    ];
+    var pool = $('#pool'), bk = $('#buckets'), fb = $('#sortFb'), sc = $('#sortScore');
+    var items = [], sel = null, placed = 0, miss = 0;
+    function shuffle(a) { for (var k = a.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)); var t = a[k]; a[k] = a[j]; a[j] = t; } return a; }
+    function score() { sc.textContent = placed + ' of ' + items.length + ' placed · ' + miss + (miss === 1 ? ' miss' : ' misses'); }
+    function draw() {
+      var left = items.filter(function (x) { return !x.done; });
+      pool.innerHTML = left.length ? left.map(function (x) { return '<button type="button" class="cchip" draggable="true" data-id="' + x.id + '" aria-pressed="' + (sel === x.id) + '">' + x.t + '</button>'; }).join('') : '<p class="muted">All 12 sorted. You know your layers.</p>';
+      bk.innerHTML = DOWN.map(function (n) {
+        return '<button type="button" class="bucket' + (sel !== null ? ' ready' : '') + '" data-n="' + n + '" style="--c:' + lc(n) + '" aria-label="Layer ' + n + ', ' + NAMES[n] + '"><span class="bl"><b>' + n + '</b>' + NAMES[n] + '</span><span class="placed">' +
+          items.filter(function (x) { return x.done && x.n === n; }).map(function (x) { return '<span>' + x.t + '</span>'; }).join('') + '</span></button>';
+      }).join('');
+      score();
+    }
+    function place(id, n) {
+      var it = items.filter(function (x) { return x.id === id; })[0];
+      if (!it || it.done) return;
+      if (it.n === n) {
+        it.done = true; placed++; sel = null;
+        fb.className = 'feedback ok'; fb.textContent = 'Correct. ' + it.why;
+        draw();
+      } else {
+        miss++; it.miss++;
+        fb.className = 'feedback no';
+        fb.textContent = it.miss >= 2 ? 'Not layer ' + n + '. Here\'s the answer: ' + it.why : 'Not layer ' + n + ' (' + NAMES[n] + '). Think about what "' + it.t + '" does, then try another layer.';
+        var b = bk.querySelector('[data-n="' + n + '"]');
+        if (b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
+        score();
+      }
+    }
+    function reset() {
+      items = shuffle(SORT.map(function (x, k) { return { t: x[0], n: x[1], why: x[2], id: k, done: false, miss: 0 }; }));
+      sel = null; placed = 0; miss = 0;
+      fb.className = 'feedback'; fb.textContent = 'Tap a card, then tap the layer it belongs to. On a computer you can also drag it.';
+      draw();
+    }
+    pool.addEventListener('click', function (e) {
+      var b = e.target.closest('.cchip'); if (!b) return;
+      var id = +b.dataset.id; sel = sel === id ? null : id; draw();
+      var again = pool.querySelector('[data-id="' + id + '"]'); if (again) again.focus();
+    });
+    bk.addEventListener('click', function (e) {
+      var b = e.target.closest('.bucket'); if (!b) return;
+      if (sel === null) { fb.className = 'feedback'; fb.textContent = 'Pick a card first, then tap a layer.'; return; }
+      place(sel, +b.dataset.n);
+    });
+    pool.addEventListener('dragstart', function (e) { var b = e.target.closest('.cchip'); if (!b) return; e.dataTransfer.setData('text/plain', b.dataset.id); e.dataTransfer.effectAllowed = 'move'; });
+    bk.addEventListener('dragover', function (e) { var b = e.target.closest('.bucket'); if (!b) return; e.preventDefault(); $$('.bucket', bk).forEach(function (x) { x.classList.toggle('over', x === b); }); });
+    bk.addEventListener('dragleave', function (e) { var b = e.target.closest('.bucket'); if (b && !b.contains(e.relatedTarget)) b.classList.remove('over'); });
+    bk.addEventListener('drop', function (e) {
+      var b = e.target.closest('.bucket'); if (!b) return; e.preventDefault();
+      $$('.bucket', bk).forEach(function (x) { x.classList.remove('over'); });
+      var id = parseInt(e.dataTransfer.getData('text/plain'), 10); if (!isNaN(id)) place(id, +b.dataset.n);
+    });
+    $('#sortReset').addEventListener('click', reset);
+    reset();
+  })();
+
+  /* ---------- Lesson 7: scenarios ---------- */
+  (function scenarios() {
+    var Q = [
+      { q: 'A laptop says "no network connection". You find its network cable lying on the floor.', o: [1, 2, 3, 7], a: 1, why: 'No cable, no signal. Always check layer 1 first: it\'s the quickest and cheapest fix.' },
+      { q: 'A PC has the IP address 169.254.37.8 and can\'t reach anything, not even the router.', o: [1, 3, 4, 7], a: 3, why: 'An address starting with 169.254 means the computer never got a real IP address. Without a working IP, nothing at layer 3 can work.' },
+      { q: 'ping 8.8.8.8 works fine, but typing example.com into the browser gives "server not found".', o: [2, 3, 4, 7], a: 7, why: 'Packets reach the internet, so layers 1 to 3 are fine. The name isn\'t turning into an IP address. That\'s DNS, at layer 7.' },
+      { q: 'Every website opens except secure HTTPS ones. Someone just added a firewall rule that blocks port 443.', o: [1, 3, 4, 6], a: 4, why: 'Ports belong to the Transport layer (4). The network works. Only the door to one program is closed.' },
+      { q: 'An email shows "CafÃ©" instead of "Café".', o: [2, 4, 6, 7], a: 6, why: 'The two sides disagree on character encoding, the agreement on which number means which letter. That\'s a Presentation layer (6) job.' },
+      { q: 'A laptop connects to the office Wi-Fi, but the network only allows approved MAC addresses, and this laptop isn\'t on the list.', o: [1, 2, 3, 4], a: 2, why: 'MAC addresses live at the Data link layer (2), so the filter blocks the laptop before IP even comes into play.' }
+    ];
+    var box = $('#scen'), out = $('#scenScore'), score = 0, answered = 0;
+    function draw() {
+      score = 0; answered = 0; out.textContent = '0 of 6 answered';
+      box.innerHTML = Q.map(function (q, k) {
+        return '<div class="q panel" data-k="' + k + '"><p class="qq"><span class="eyebrow">Case ' + (k + 1) + '</span><br>' + q.q + '</p><div class="opts">' +
+          q.o.map(function (n) { return '<button type="button" class="opt" data-n="' + n + '" style="--c:' + lc(n) + '"><b>' + n + '</b>' + NAMES[n] + '</button>'; }).join('') +
+          '</div><p class="why" hidden></p></div>';
+      }).join('');
+    }
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('.opt'); if (!b) return;
+      var card = b.closest('.q'); if (card.dataset.done) return;
+      var q = Q[+card.dataset.k], n = +b.dataset.n, ok = n === q.a;
+      card.dataset.done = '1'; answered++; if (ok) score++;
+      b.classList.add(ok ? 'right' : 'wrong');
+      if (!ok) card.querySelector('.opt[data-n="' + q.a + '"]').classList.add('right');
+      $$('.opt', card).forEach(function (x) { x.disabled = true; });
+      var w = card.querySelector('.why'); w.innerHTML = '<b>' + (ok ? 'Right.' : 'Not quite. It\'s layer ' + q.a + '.') + '</b> ' + q.why; w.hidden = false;
+      out.textContent = score + ' right out of ' + answered + (answered === Q.length ? ' · all done' : ' answered');
+    });
+    $('#scenReset').addEventListener('click', draw);
+    draw();
+  })();
+
+  /* ---------- Glossary ---------- */
+  (function gloss() {
+    var G = [
+      ['Protocol', 'A set of rules two devices agree on so they understand each other.'],
+      ['Header', 'Extra information a layer adds in front of the data, like the writing on an envelope.'],
+      ['Encapsulation', 'Wrapping the data in a new header at each layer on the way down.'],
+      ['Decapsulation', 'Removing those headers one by one on the way up.'],
+      ['Bit and byte', 'A bit is a single 1 or 0. Eight bits make one byte.'],
+      ['Frame', 'The layer 2 unit: a packet wrapped with MAC addresses and an error check.'],
+      ['Packet', 'The layer 3 unit: a segment wrapped with IP addresses.'],
+      ['Segment', 'The layer 4 unit for TCP: data plus a header with port numbers. UDP\'s is called a datagram.'],
+      ['MAC address', 'The hardware address of a network card, used on the local network.'],
+      ['IP address', 'The address that identifies a device across networks.'],
+      ['Port', 'A number that points to a program on a device, like 443 for HTTPS.'],
+      ['TCP and UDP', 'The two main transport protocols. TCP is reliable, UDP is fast.'],
+      ['Router', 'Connects networks and forwards packets by IP address.'],
+      ['Switch', 'Connects devices in one local network and forwards frames by MAC address.'],
+      ['LAN', 'Local area network: the network in one home or office.'],
+      ['ISP', 'Internet service provider: the company that connects you to the internet.'],
+      ['Hop', 'One step of the trip, from one router to the next.'],
+      ['TTL', 'Time to live: a counter in the IP header that every router lowers by 1.'],
+      ['NAT', 'Network address translation: your router swapping private IPs for one public IP.'],
+      ['DNS', 'The system that turns names like example.com into IP addresses.'],
+      ['Encryption', 'Scrambling data so only the intended receiver can read it.']
+    ];
+    $('#gloss').innerHTML = G.map(function (g) { return '<div><dt>' + g[0] + '</dt><dd>' + g[1] + '</dd></div>'; }).join('');
+  })();
+
+  /* ---------- Nav highlight ---------- */
+  (function nav() {
+    var wrap = $('#navlinks'), links = $$('a', wrap);
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        links.forEach(function (a) {
+          var on = a.getAttribute('href') === '#' + en.target.id;
+          a.classList.toggle('on', on);
+          if (on && wrap.scrollWidth > wrap.clientWidth) { try { wrap.scrollTo({ left: a.offsetLeft - 24, behavior: 'smooth' }); } catch (e) { wrap.scrollLeft = a.offsetLeft - 24; } }
+        });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    links.forEach(function (a) { var s = document.querySelector(a.getAttribute('href')); if (s) io.observe(s); });
+  })();
+})();
+</script>
+
+</body></html>
