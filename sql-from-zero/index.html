@@ -1,0 +1,1735 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>SQL from Zero</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: lesson rail on the left, one lesson at a time on the right; every SQL block is a live editor backed by SQLite in the browser. */
+:root {
+  --bg: #f5f7f5;
+  --surface: #ffffff;
+  --surface-2: #eef2ef;
+  --fg: #17201b;
+  --muted: #56635b;
+  --line: #d6ded8;
+  --accent: #0d7a48;
+  --accent-soft: #dcefe4;
+  --warn: #9a5b00;
+  --warn-soft: #fbefd9;
+  --bad: #b3261e;
+  --bad-soft: #fbe3e1;
+  --code-bg: #1c2320;
+  --code-fg: #dfe9e3;
+  --code-key: #7fe0a8;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131816; --surface: #1a201d; --surface-2: #212925; --fg: #e4ece7; --muted: #9aa8a0; --line: #2e3833;
+    --accent: #45d58b; --accent-soft: #1d3a2b; --warn: #f0b356; --warn-soft: #3a2e1a; --bad: #ff8a80; --bad-soft: #3d2220;
+    --code-bg: #0e1311; --code-fg: #dfe9e3; --code-key: #7fe0a8; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131816; --surface: #1a201d; --surface-2: #212925; --fg: #e4ece7; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #45d58b; --accent-soft: #1d3a2b; --warn: #f0b356; --warn-soft: #3a2e1a; --bad: #ff8a80; --bad-soft: #3d2220;
+  --code-bg: #0e1311; --code-fg: #dfe9e3; --code-key: #7fe0a8; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+code, pre, textarea, .built, table.res, .field input, .engine, .quick button { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; }
+.rail { border-right: 1px solid var(--line); background: var(--surface); padding: 24px 14px 40px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; letter-spacing: -0.01em; padding: 0 10px; }
+.brand span { color: var(--accent); }
+.brand-sub { color: var(--muted); font-size: 0.82rem; padding: 0 10px 14px; }
+.engine { margin: 0 10px 16px; font-size: 0.78rem; font-family: var(--font-mono); color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex: none; }
+.engine.ready .dot { background: var(--accent); }
+.engine.failed .dot { background: var(--bad); }
+.nav-group { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); padding: 14px 10px 4px; font-weight: 600; }
+.nav a { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; text-decoration: none; color: var(--fg); font-size: 0.92rem; }
+.nav a:hover { background: var(--surface-2); }
+.nav a.active { background: var(--accent-soft); color: var(--fg); font-weight: 600; }
+.nav .num { font-family: var(--font-mono); color: var(--muted); font-size: 0.75rem; min-width: 1.6em; }
+.nav .label { flex: 1; }
+.nav .prog { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.nav .prog.full { color: var(--accent); }
+
+.topbar { display: none; }
+main { padding-block: 40px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); min-width: 0; }
+.lesson { max-width: 780px; margin: 0 auto; }
+.lesson[hidden] { display: none; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
+h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.15; margin: 6px 0 12px; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-size: 1.4rem; margin: 40px 0 8px; letter-spacing: -0.01em; text-wrap: balance; }
+h3 { font-family: var(--font-display); font-size: 1.08rem; margin: 26px 0 6px; }
+.lead { font-size: 1.12rem; color: var(--muted); max-width: 65ch; }
+p, li { max-width: 68ch; }
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+pre.static { background: var(--code-bg); color: var(--code-fg); font-family: var(--font-mono); font-size: 0.86rem; padding: 14px 16px; border-radius: 8px; overflow-x: auto; line-height: 1.55; }
+pre.static code { background: none; padding: 0; color: inherit; }
+.dialect { font-family: var(--font-mono); font-size: 0.7rem; color: var(--warn); text-transform: uppercase; letter-spacing: 0.06em; margin: 14px 0 -8px; display: block; }
+
+.callout { border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--surface); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 18px 0; }
+.callout.pentest { border-left-color: var(--warn); background: var(--warn-soft); border-color: transparent; border-left-color: var(--warn); }
+.callout.danger { border-left-color: var(--bad); background: var(--bad-soft); border-color: transparent; border-left-color: var(--bad); }
+.callout-title { font-family: var(--font-display); font-weight: 700; font-size: 0.9rem; margin-bottom: 2px; }
+.callout p { margin: 4px 0; }
+
+.table-wrap { overflow-x: auto; margin: 14px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table.ref { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+table.ref th, table.ref td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.ref th { background: var(--surface-2); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+table.ref tr:last-child td { border-bottom: none; }
+table.ref td code { white-space: nowrap; }
+
+/* runnable editors */
+.runner, .ex { margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.runner textarea, .ex textarea, .play textarea {
+  display: block; width: 100%; border: 0; resize: vertical; background: var(--code-bg); color: var(--code-fg);
+  font-family: var(--font-mono); font-size: 0.88rem; line-height: 1.55; padding: 12px 14px; tab-size: 2; min-height: 3.4em;
+}
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 10px; border-top: 1px solid var(--line); background: var(--surface-2); }
+.bar .spacer { flex: 1; }
+.bar .kbd { font-size: 0.72rem; color: var(--muted); font-family: var(--font-mono); }
+button { font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; border-radius: 6px; padding: 6px 12px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.out { padding: 0; font-size: 0.86rem; }
+.out:empty { display: none; }
+.out .msg { padding: 10px 14px; font-family: var(--font-mono); font-size: 0.82rem; }
+.out .msg.err { color: var(--bad); background: var(--bad-soft); }
+.out .msg.ok { color: var(--accent); }
+.out .msg.info { color: var(--muted); }
+.res-wrap { overflow: auto; max-height: 340px; }
+table.res { border-collapse: collapse; font-family: var(--font-mono); font-size: 0.8rem; width: max-content; min-width: 100%; }
+table.res th, table.res td { padding: 5px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+table.res th { position: sticky; top: 0; background: var(--surface-2); color: var(--muted); font-weight: 600; }
+table.res td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.null { color: var(--muted); font-style: italic; }
+.rowcount { padding: 6px 14px; color: var(--muted); font-size: 0.75rem; font-family: var(--font-mono); border-top: 1px solid var(--line); }
+
+.ex { border-color: var(--accent); border-style: dashed; }
+.ex .task { padding: 12px 14px 10px; display: flex; gap: 10px; align-items: flex-start; }
+.ex .task p { margin: 0; }
+.ex-badge { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; padding: 2px 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); flex: none; margin-top: 3px; white-space: nowrap; }
+.ex.solved { border-style: solid; }
+.ex.solved .ex-badge { background: var(--accent); color: var(--bg); }
+.ex .hint, .ex .answer-box { padding: 8px 14px; font-size: 0.88rem; border-top: 1px solid var(--line); }
+.ex .answer-box pre { margin: 6px 0 0; }
+
+.schema { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin: 16px 0; }
+.tbl { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; min-width: 0; }
+.tbl h4 { margin: 0; padding: 7px 12px; font-family: var(--font-mono); font-size: 0.86rem; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.tbl ul { list-style: none; margin: 0; padding: 6px 12px 10px; font-family: var(--font-mono); font-size: 0.78rem; }
+.tbl li { display: flex; justify-content: space-between; gap: 8px; }
+.tbl li span:last-child { color: var(--muted); }
+.tbl li.pk span:first-child { color: var(--accent); font-weight: 600; }
+.tbl li.fk span:first-child { text-decoration: underline dotted; }
+
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0; font-size: 0.88rem; }
+.flow .node { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 8px 12px; }
+.flow .node b { display: block; font-family: var(--font-display); }
+.flow .arrow { color: var(--muted); font-family: var(--font-mono); }
+.flow .node.hot { border-color: var(--warn); background: var(--warn-soft); }
+
+/* SQLi lab */
+.sim { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 18px 0; overflow: hidden; }
+.sim-head { padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.sim-head b { font-family: var(--font-display); }
+.sim-body { padding: 14px; display: grid; gap: 10px; }
+.field { display: grid; gap: 3px; }
+.field label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.field input { font-family: var(--font-mono); font-size: 0.9rem; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); width: 100%; }
+.mode { display: flex; gap: 4px; font-size: 0.8rem; }
+.mode button { padding: 4px 10px; font-size: 0.78rem; }
+.mode button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.built { background: var(--code-bg); color: var(--code-fg); font-family: var(--font-mono); font-size: 0.82rem; padding: 10px 12px; border-radius: 6px; overflow-x: auto; white-space: pre; }
+.built .inj { background: rgba(240, 179, 86, 0.28); color: #ffd28a; border-radius: 2px; }
+.built .cmt { color: #7d8b84; }
+.verdict { padding: 10px 12px; border-radius: 6px; font-weight: 600; font-size: 0.92rem; }
+.verdict.good { background: var(--accent-soft); color: var(--accent); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.verdict.neutral { background: var(--surface-2); color: var(--muted); }
+.missions { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+.missions li { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface); max-width: none; }
+.missions li.done { border-color: var(--accent); }
+.missions .m-top { display: flex; gap: 10px; align-items: flex-start; }
+.missions .tick { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); flex: none; margin-top: 2px; display: grid; place-items: center; font-size: 0.7rem; color: var(--bg); }
+.missions li.done .tick { background: var(--accent); border-color: var(--accent); }
+.missions details { margin-top: 6px; font-size: 0.86rem; }
+.missions summary { cursor: pointer; color: var(--muted); }
+
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.pager a { text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; background: var(--surface); color: var(--fg); font-size: 0.9rem; max-width: 48%; }
+.pager a:hover { border-color: var(--accent); }
+.pager a small { display: block; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.pager a.next { margin-left: auto; text-align: right; }
+
+.play-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.play { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.play textarea { min-height: 12em; }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.quick button { font-family: var(--font-mono); font-weight: 400; font-size: 0.76rem; }
+.cheat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.cheat-grid > div { min-width: 0; }
+.cheat-grid h3 { margin-top: 10px; }
+footer.small { color: var(--muted); font-size: 0.8rem; margin-top: 30px; }
+
+@media (max-width: 860px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .rail { display: none; }
+  .topbar { display: flex; gap: 10px; align-items: center; padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); background: var(--surface); border-bottom: 1px solid var(--line); }
+  .topbar .brand { padding: 0; font-size: 1.1rem; white-space: nowrap; }
+  .topbar select { flex: 1; min-width: 0; font-family: var(--font-body); font-size: 0.9rem; padding: 7px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+  main { padding-block: 24px 60px; }
+  .pager a { max-width: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lesson:not([hidden]) { animation: rise 0.25s ease-out; }
+  @keyframes rise { from { transform: translateY(6px); } to { transform: none; } }
+}
+</style>
+
+<div class="topbar">
+  <div class="brand">SQL<span>/</span>0</div>
+  <select id="lessonSelect" aria-label="Choose a lesson"></select>
+</div>
+
+<div class="app">
+  <aside class="rail" aria-label="Lessons">
+    <div class="brand">SQL from <span>Zero</span></div>
+    <div class="brand-sub">Beginner to intermediate, with a path into SQL injection.</div>
+    <div class="engine" id="engineStatus"><span class="dot"></span><span id="engineText">Loading SQL engine…</span></div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+
+  <main id="main">
+
+<!-- ============ 0 START ============ -->
+<section class="lesson" data-id="start" data-num="00" data-group="Start" data-title="How this works">
+  <div class="eyebrow">Lesson 00 · Start here</div>
+  <h1>Learn SQL by running it</h1>
+  <p class="lead">Every gray-and-black code box on these pages is a live editor. Change the query, press <b>Run</b> (or <code>Ctrl</code>+<code>Enter</code>), and a real database answers. Nothing to install, and nothing leaves your browser.</p>
+
+  <h2>Why learn SQL if you want to hack?</h2>
+  <p>Almost every website keeps its data in a database: user accounts, passwords, orders, messages. The website talks to that database in SQL. If you cannot read and write SQL, you cannot understand SQL injection, one of the most common and most damaging web vulnerabilities. You also need SQL on the defensive side: searching logs, finding brute-force attempts, checking who has access to what.</p>
+  <p>So this course has two goals. First, make you able to write real queries on your own. Second, give you exactly the SQL knowledge that SQL injection is built on, then let you practice it on a fake shop in Lesson 12.</p>
+
+  <h2>How to use it</h2>
+  <ul>
+    <li><b>Read, then run.</b> Run every example. Then change something and run it again. Breaking queries on purpose teaches you the error messages.</li>
+    <li><b>Do the exercises.</b> Green dashed boxes are exercises. Write your query, press <b>Check</b>. The page compares your result with the right answer. Your progress is saved in this browser.</li>
+    <li><b>You can't break anything.</b> Exercises always run on a fresh copy of the database. If you change data in the examples, press <b>Reset database</b> in the Playground or in Lesson 10.</li>
+  </ul>
+  <p>Try your first query now:</p>
+  <script type="text/x-sql" class="demo">SELECT * FROM users;</script>
+  <p>You just asked the database: "give me every column (<code>*</code>) from the table called <code>users</code>". That is the whole idea of SQL. The rest of the course is about asking more precise questions.</p>
+
+  <h2>The practice database</h2>
+  <p>You will work with the database of a small online electronics shop. It has seven tables. Keep this map in mind; you can always come back here. <b>Bold green</b> is the primary key (the unique ID). Dotted underline is a foreign key (a link to another table).</p>
+  <div class="schema">
+    <div class="tbl"><h4>users</h4><ul><li class="pk"><span>id</span><span>INTEGER</span></li><li><span>username</span><span>TEXT</span></li><li><span>password</span><span>TEXT</span></li><li><span>email</span><span>TEXT</span></li><li><span>role</span><span>TEXT</span></li><li><span>is_active</span><span>INTEGER</span></li><li><span>created_at</span><span>TEXT</span></li></ul></div>
+    <div class="tbl"><h4>customers</h4><ul><li class="pk"><span>id</span><span>INTEGER</span></li><li><span>first_name</span><span>TEXT</span></li><li><span>last_name</span><span>TEXT</span></li><li><span>email</span><span>TEXT</span></li><li><span>city</span><span>TEXT</span></li><li><span>country</span><span>TEXT</span></li></ul></div>
+    <div class="tbl"><h4>products</h4><ul><li class="pk"><span>id</span><span>INTEGER</span></li><li><span>name</span><span>TEXT</span></li><li><span>category</span><span>TEXT</span></li><li><span>price</span><span>REAL</span></li><li><span>stock</span><span>INTEGER</span></li></ul></div>
+    <div class="tbl"><h4>orders</h4><ul><li class="pk"><span>id</span><span>INTEGER</span></li><li class="fk"><span>customer_id</span><span>→ customers</span></li><li class="fk"><span>product_id</span><span>→ products</span></li><li><span>quantity</span><span>INTEGER</span></li><li><span>order_date</span><span>TEXT</span></li><li><span>status</span><span>TEXT</span></li></ul></div>
+    <div class="tbl"><h4>employees</h4><ul><li class="pk"><span>id</span><span>INTEGER</span></li><li><span>first_name</span><span>TEXT</span></li><li><span>last_name</span><span>TEXT</span></li><li class="fk"><span>department_id</span><span>→ departments</span></li><li class="fk"><span>manager_id</span><span>→ employees</span></li><li><span>salary</span><span>INTEGER</span></li><li><span>hire_date</span><span>TEXT</span></li></ul></div>
+    <div class="tbl"><h4>departments</h4><ul><li class="pk"><span>id</span><span>INTEGER</span></li><li><span>name</span><span>TEXT</span></li><li><span>location</span><span>TEXT</span></li></ul></div>
+    <div class="tbl"><h4>login_attempts</h4><ul><li class="pk"><span>id</span><span>INTEGER</span></li><li><span>username</span><span>TEXT</span></li><li><span>ip</span><span>TEXT</span></li><li><span>success</span><span>INTEGER</span></li><li><span>attempt_time</span><span>TEXT</span></li></ul></div>
+  </div>
+  <div class="callout">
+    <div class="callout-title">All data here is fake</div>
+    <p>The names, emails (on the reserved <code>.test</code> domain), IP addresses and passwords are invented for practice. The shop stores passwords in plain text on purpose, so you can see what an attacker would get. Real apps must store password hashes, never plain text.</p>
+  </div>
+  <p>The engine is <a href="https://www.sqlite.org/lang.html" target="_blank" rel="noopener">SQLite</a>, a real database used inside phones, browsers and many apps. Core SQL is the same everywhere. Where MySQL, PostgreSQL, Microsoft SQL Server or Oracle do something differently, you will see a note like this:</p>
+  <span class="dialect">MySQL</span>
+  <pre class="static"><code>SELECT @@version;   -- shows the MySQL version (does not work in SQLite)</code></pre>
+</section>
+
+<!-- ============ 1 TABLES ============ -->
+<section class="lesson" data-id="tables" data-num="01" data-group="Basics" data-title="Databases and tables">
+  <div class="eyebrow">Lesson 01 · Basics</div>
+  <h1>Databases, tables and how SQL looks</h1>
+  <p class="lead">Before writing queries, you need the words: database, table, row, column, key. And the few rules every SQL statement follows.</p>
+
+  <h2>A table is a spreadsheet with strict rules</h2>
+  <p>A <b>database</b> is an organized store of data. A <b>relational database</b> keeps that data in <b>tables</b>. A table looks like a spreadsheet:</p>
+  <ul>
+    <li>A <b>column</b> (also called a field) is one kind of information, like <code>email</code>. Every column has a <b>data type</b>: text, whole number, decimal number, date.</li>
+    <li>A <b>row</b> (also called a record) is one item, like one user.</li>
+    <li>A <b>primary key</b> is a column whose value is unique for every row, usually <code>id</code>. It lets you point at exactly one row.</li>
+    <li>A <b>foreign key</b> is a column that holds another table's primary key. <code>orders.customer_id</code> says which customer placed the order. That link is what "relational" means.</li>
+  </ul>
+  <p>The program that runs the database is the <b>DBMS</b> (database management system). Common ones: MySQL and MariaDB, PostgreSQL, Microsoft SQL Server (MSSQL), Oracle, and SQLite. They all speak SQL, each with its own small dialect differences.</p>
+  <p><b>SQL</b> stands for Structured Query Language. People say "S-Q-L" or "sequel". Both are fine.</p>
+
+  <h2>How a website uses SQL</h2>
+  <p>When you log in to a website, this happens:</p>
+  <div class="flow">
+    <div class="node"><b>Browser</b>you type a username</div><span class="arrow">→</span>
+    <div class="node"><b>Web app</b>code builds a SQL query</div><span class="arrow">→</span>
+    <div class="node hot"><b>Database</b>runs the query</div><span class="arrow">→</span>
+    <div class="node"><b>Web app</b>turns rows into a page</div>
+  </div>
+  <p>The app takes what you typed and puts it into a query, for example <code>SELECT * FROM users WHERE username = 'alice'</code>. If the app glues your text directly into the query, you can type SQL instead of a username and change what the query does. That is <b>SQL injection</b>. Hold that thought until Lesson 12.</p>
+
+  <h2>The five families of SQL commands</h2>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Family</th><th>Commands</th><th>What it does</th></tr>
+    <tr><td>DQL: query</td><td><code>SELECT</code></td><td>Read data. This is 80% of what you will write.</td></tr>
+    <tr><td>DML: manipulate</td><td><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code></td><td>Add, change and remove rows.</td></tr>
+    <tr><td>DDL: define</td><td><code>CREATE</code>, <code>ALTER</code>, <code>DROP</code></td><td>Create, change and delete tables and other objects.</td></tr>
+    <tr><td>DCL: control</td><td><code>GRANT</code>, <code>REVOKE</code></td><td>Give and take away permissions (not in SQLite).</td></tr>
+    <tr><td>TCL: transactions</td><td><code>BEGIN</code>, <code>COMMIT</code>, <code>ROLLBACK</code></td><td>Group changes so they all happen, or none do.</td></tr>
+  </table></div>
+
+  <h2>Syntax rules that apply everywhere</h2>
+  <ul>
+    <li><b>Keywords are not case-sensitive.</b> <code>SELECT</code>, <code>select</code> and <code>SeLeCt</code> are the same. Writing keywords in UPPERCASE is a convention that makes queries easier to read.</li>
+    <li><b>A semicolon ends a statement.</b> <code>;</code> is required when you send several statements at once.</li>
+    <li><b>Text goes in single quotes:</b> <code>'alice'</code>. Numbers do not: <code>42</code>. To put a single quote inside text, double it: <code>'O''Brien'</code>. The single quote is the character that SQL injection starts with.</li>
+    <li><b>Double quotes are for names</b> of tables and columns (<code>"order"</code>) in standard SQL. MySQL uses backticks <code>`order`</code>, MSSQL uses <code>[order]</code>.</li>
+    <li><b>Spaces and new lines don't matter.</b> Put each clause on its own line so you can read it.</li>
+    <li><b>Comments</b>: <code>--</code> comments out the rest of the line, and <code>/* ... */</code> comments out a block. MySQL also accepts <code>#</code>. Comments matter a lot in SQL injection.</li>
+  </ul>
+  <p>Run this. Then try removing a semicolon, or a quote, and see the error.</p>
+  <script type="text/x-sql" class="demo">-- This is a comment. The database ignores it.
+select 'Hello' AS greeting;   /* lower-case keywords work too */
+SELECT 'It''s working' AS escaped_quote, 7 * 6 AS answer;</script>
+  <p>Notice that <code>SELECT</code> doesn't need a table. You can use it as a calculator or to test an expression. That works in SQLite, MySQL, PostgreSQL and MSSQL. Oracle needs a dummy table: <code>SELECT 1 FROM dual</code>.</p>
+
+  <h2>Data types</h2>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Kind</th><th>SQLite</th><th>MySQL / others</th><th>Example</th></tr>
+    <tr><td>Whole number</td><td><code>INTEGER</code></td><td><code>INT</code>, <code>BIGINT</code></td><td><code>42</code></td></tr>
+    <tr><td>Decimal number</td><td><code>REAL</code></td><td><code>DECIMAL(10,2)</code>, <code>FLOAT</code></td><td><code>9.99</code></td></tr>
+    <tr><td>Text</td><td><code>TEXT</code></td><td><code>VARCHAR(255)</code>, <code>TEXT</code></td><td><code>'alice'</code></td></tr>
+    <tr><td>Date / time</td><td>stored as <code>TEXT</code></td><td><code>DATE</code>, <code>DATETIME</code>, <code>TIMESTAMP</code></td><td><code>'2026-11-22'</code></td></tr>
+    <tr><td>True / false</td><td><code>INTEGER</code> 1 / 0</td><td><code>BOOLEAN</code> (MySQL: 1/0)</td><td><code>1</code></td></tr>
+    <tr><td>Binary data</td><td><code>BLOB</code></td><td><code>BLOB</code>, <code>VARBINARY</code></td><td>an image</td></tr>
+    <tr><td>No value</td><td colspan="2"><code>NULL</code> means "unknown / missing". It is not zero and not an empty string.</td><td><code>NULL</code></td></tr>
+  </table></div>
+  <p>Use <code>typeof()</code> in SQLite to see what type a value has:</p>
+  <script type="text/x-sql" class="demo">SELECT typeof(42), typeof(9.99), typeof('text'), typeof(NULL);</script>
+
+  <div class="ex" data-id="tables-1"><div class="task"><span class="ex-badge">Exercise</span><p>Write a query (no table needed) that returns the text <code>SQL</code> and the result of <code>100 / 4</code> as two columns.</p></div>
+    <script type="text/x-sql" class="answer">SELECT 'SQL', 100 / 4;</script></div>
+  <div class="ex" data-id="tables-2"><div class="task"><span class="ex-badge">Exercise</span><p>Show every column and row of the <code>products</code> table.</p></div>
+    <script type="text/x-sql" class="answer">SELECT * FROM products;</script></div>
+</section>
+
+<!-- ============ 2 SELECT ============ -->
+<section class="lesson" data-id="select" data-num="02" data-group="Basics" data-title="SELECT">
+  <div class="eyebrow">Lesson 02 · Basics</div>
+  <h1>SELECT: reading data</h1>
+  <p class="lead"><code>SELECT</code> picks which columns you want, <code>FROM</code> says which table. Everything else in this course builds on these two words.</p>
+
+  <h2>Pick columns</h2>
+  <p>The shape is <code>SELECT column1, column2 FROM table;</code>. Columns come back in the order you list them.</p>
+  <script type="text/x-sql" class="demo">SELECT username, role FROM users;</script>
+  <p><code>*</code> means "all columns". It is handy for exploring a table, but in real code you list the columns you need. In SQL injection you will often use <code>*</code>-free queries with an exact number of columns, so get used to listing them.</p>
+
+  <h2>Rename with AS (aliases)</h2>
+  <p>An <b>alias</b> gives a column a new name in the result. <code>AS</code> is optional, but it makes the query clearer.</p>
+  <script type="text/x-sql" class="demo">SELECT username AS login, email AS "contact email" FROM users;</script>
+
+  <h2>Calculate new columns</h2>
+  <p>You can put math and expressions in the column list. The table itself doesn't change; you only change what comes back.</p>
+  <script type="text/x-sql" class="demo">SELECT name, price, price * 0.9 AS sale_price, stock * price AS stock_value
+FROM products;</script>
+
+  <h2>Remove duplicates with DISTINCT</h2>
+  <p><code>DISTINCT</code> returns each different value once. It applies to the whole row you select, not one column.</p>
+  <script type="text/x-sql" class="demo">SELECT DISTINCT country FROM customers;</script>
+  <script type="text/x-sql" class="demo">SELECT DISTINCT country, city FROM customers;</script>
+
+  <h2>Literal values</h2>
+  <p>You can mix fixed values with columns. This looks pointless now, but it is the core trick of UNION injection: making a query return values you choose.</p>
+  <script type="text/x-sql" class="demo">SELECT 'user:' AS label, username, 1 AS one FROM users;</script>
+
+  <div class="ex" data-id="select-1"><div class="task"><span class="ex-badge">Exercise</span><p>Show the <code>username</code> and <code>email</code> of every user.</p></div>
+    <script type="text/x-sql" class="answer">SELECT username, email FROM users;</script></div>
+  <div class="ex" data-id="select-2"><div class="task"><span class="ex-badge">Exercise</span><p>List each product category once.</p></div>
+    <p class="hint" hidden>Use DISTINCT on the category column of products.</p>
+    <script type="text/x-sql" class="answer">SELECT DISTINCT category FROM products;</script></div>
+  <div class="ex" data-id="select-3"><div class="task"><span class="ex-badge">Exercise</span><p>Show each product's <code>name</code> and its price with 18% tax added, as a column called <code>price_with_tax</code>.</p></div>
+    <p class="hint" hidden>Multiply price by 1.18.</p>
+    <script type="text/x-sql" class="answer">SELECT name, price * 1.18 AS price_with_tax FROM products;</script></div>
+</section>
+
+<!-- ============ 3 WHERE ============ -->
+<section class="lesson" data-id="where" data-num="03" data-group="Basics" data-title="WHERE and logic">
+  <div class="eyebrow">Lesson 03 · Basics</div>
+  <h1>WHERE: choosing rows</h1>
+  <p class="lead"><code>WHERE</code> keeps only the rows where a condition is true. The logic you learn here (<code>AND</code>, <code>OR</code>, true and false) is exactly what SQL injection plays with.</p>
+
+  <h2>Comparison operators</h2>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Operator</th><th>Meaning</th><th>Example</th></tr>
+    <tr><td><code>=</code></td><td>equal</td><td><code>role = 'admin'</code></td></tr>
+    <tr><td><code>!=</code> or <code>&lt;&gt;</code></td><td>not equal</td><td><code>role &lt;&gt; 'user'</code></td></tr>
+    <tr><td><code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code></td><td>less / greater (works on numbers, text and dates)</td><td><code>price &gt;= 50</code></td></tr>
+    <tr><td><code>BETWEEN a AND b</code></td><td>in a range, both ends included</td><td><code>price BETWEEN 10 AND 50</code></td></tr>
+    <tr><td><code>IN (...)</code></td><td>equal to any value in a list</td><td><code>role IN ('admin','editor')</code></td></tr>
+    <tr><td><code>LIKE</code></td><td>matches a text pattern (next lesson)</td><td><code>name LIKE 'USB%'</code></td></tr>
+    <tr><td><code>IS NULL</code> / <code>IS NOT NULL</code></td><td>value is missing / present</td><td><code>email IS NULL</code></td></tr>
+  </table></div>
+  <script type="text/x-sql" class="demo">SELECT name, price FROM products WHERE price < 20;</script>
+  <script type="text/x-sql" class="demo">SELECT username, role FROM users WHERE role IN ('admin', 'support');</script>
+  <script type="text/x-sql" class="demo">SELECT first_name, hire_date FROM employees WHERE hire_date >= '2022-01-01';</script>
+  <p>Dates stored as <code>'YYYY-MM-DD'</code> text compare correctly, because text compares character by character from the left.</p>
+
+  <h2>AND, OR, NOT</h2>
+  <p><code>AND</code>: both conditions must be true. <code>OR</code>: at least one must be true. <code>NOT</code>: flips true and false.</p>
+  <script type="text/x-sql" class="demo">SELECT username, role, is_active FROM users
+WHERE is_active = 1 AND role = 'user';</script>
+  <script type="text/x-sql" class="demo">SELECT name, category, stock FROM products
+WHERE category = 'Storage' OR stock = 0;</script>
+  <script type="text/x-sql" class="demo">SELECT name, category FROM products WHERE NOT category = 'Accessories';</script>
+
+  <h2>Order of operations: AND before OR</h2>
+  <p>This is the most important rule in the lesson. <code>NOT</code> is evaluated first, then <code>AND</code>, then <code>OR</code>. Just like multiplication comes before addition in math. Compare these two queries:</p>
+  <script type="text/x-sql" class="demo">-- Read as: role = 'admin' OR (role = 'user' AND is_active = 0)
+SELECT username, role, is_active FROM users
+WHERE role = 'admin' OR role = 'user' AND is_active = 0;</script>
+  <script type="text/x-sql" class="demo">-- Parentheses change the meaning
+SELECT username, role, is_active FROM users
+WHERE (role = 'admin' OR role = 'user') AND is_active = 0;</script>
+  <p>When you mix <code>AND</code> and <code>OR</code>, always use parentheses. Your future self will thank you.</p>
+
+  <h2>Always-true conditions</h2>
+  <p>A condition like <code>1 = 1</code> is true for every row. Add it with <code>OR</code> and the whole <code>WHERE</code> becomes true:</p>
+  <script type="text/x-sql" class="demo">SELECT username, password FROM users
+WHERE username = 'nobody' OR 1 = 1;</script>
+  <div class="callout pentest">
+    <div class="callout-title">Pentest link</div>
+    <p>This is the heart of the classic login bypass. If an app runs <code>WHERE username = '<i>input</i>' AND password = '<i>input</i>'</code> and you make the condition always true, the database returns users without knowing the password. Because <code>AND</code> binds tighter than <code>OR</code>, attackers also comment out the password check. You will do this yourself in Lesson 12.</p>
+  </div>
+
+  <h2>NULL is not a value</h2>
+  <p><code>NULL</code> means unknown. Any comparison with <code>NULL</code>, even <code>NULL = NULL</code>, gives <code>NULL</code>, which <code>WHERE</code> treats as "not true". So <code>= NULL</code> never matches. Use <code>IS NULL</code>.</p>
+  <script type="text/x-sql" class="demo">SELECT first_name, email FROM customers WHERE email = NULL;   -- returns nothing!</script>
+  <script type="text/x-sql" class="demo">SELECT first_name, email FROM customers WHERE email IS NULL;  -- correct</script>
+
+  <div class="ex" data-id="where-1"><div class="task"><span class="ex-badge">Exercise</span><p>Show the username and role of every user whose role is <code>admin</code> or <code>editor</code>.</p></div>
+    <script type="text/x-sql" class="answer">SELECT username, role FROM users WHERE role IN ('admin', 'editor');</script></div>
+  <div class="ex" data-id="where-2"><div class="task"><span class="ex-badge">Exercise</span><p>Show the name and price of products that cost between 20 and 100 (inclusive) and have more than 0 in stock.</p></div>
+    <script type="text/x-sql" class="answer">SELECT name, price FROM products WHERE price BETWEEN 20 AND 100 AND stock > 0;</script></div>
+  <div class="ex" data-id="where-3"><div class="task"><span class="ex-badge">Exercise</span><p>Show the first and last name of customers who have no email address.</p></div>
+    <script type="text/x-sql" class="answer">SELECT first_name, last_name FROM customers WHERE email IS NULL;</script></div>
+  <div class="ex" data-id="where-4"><div class="task"><span class="ex-badge">Exercise</span><p>Show the usernames of users who are active (<code>is_active = 1</code>) and whose role is not <code>user</code>.</p></div>
+    <script type="text/x-sql" class="answer">SELECT username FROM users WHERE is_active = 1 AND role <> 'user';</script></div>
+</section>
+
+<!-- ============ 4 LIKE ============ -->
+<section class="lesson" data-id="like" data-num="04" data-group="Basics" data-title="LIKE and wildcards">
+  <div class="eyebrow">Lesson 04 · Basics</div>
+  <h1>LIKE and every wildcard</h1>
+  <p class="lead">A wildcard is a symbol that stands for "any character". SQL has several, and they mean different things in different places. Here is all of them.</p>
+
+  <h2>The two LIKE wildcards: % and _</h2>
+  <p><code>LIKE</code> compares text to a pattern. Inside the pattern:</p>
+  <ul>
+    <li><code>%</code> matches <b>any number of characters</b>, including zero.</li>
+    <li><code>_</code> (underscore) matches <b>exactly one character</b>.</li>
+  </ul>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Pattern</th><th>Matches</th><th>Example match</th></tr>
+    <tr><td><code>'a%'</code></td><td>starts with a</td><td>admin, alice</td></tr>
+    <tr><td><code>'%e'</code></td><td>ends with e</td><td>alice, eve</td></tr>
+    <tr><td><code>'%dm%'</code></td><td>contains dm</td><td>admin</td></tr>
+    <tr><td><code>'___'</code></td><td>exactly 3 characters</td><td>bob, eve</td></tr>
+    <tr><td><code>'_o%'</code></td><td>second character is o</td><td>bob</td></tr>
+    <tr><td><code>'%'</code></td><td>anything (every non-NULL value)</td><td>everything</td></tr>
+  </table></div>
+  <script type="text/x-sql" class="demo">SELECT name FROM products WHERE name LIKE 'USB%';</script>
+  <script type="text/x-sql" class="demo">SELECT name FROM products WHERE name LIKE '%cable%';</script>
+  <script type="text/x-sql" class="demo">SELECT username FROM users WHERE username LIKE '___';</script>
+  <p><code>NOT LIKE</code> flips it:</p>
+  <script type="text/x-sql" class="demo">SELECT email FROM customers WHERE email NOT LIKE '%@mail.test';</script>
+  <p>Notice the customer with a NULL email is missing from that result. NULL is neither LIKE nor NOT LIKE anything.</p>
+
+  <h2>Case sensitivity</h2>
+  <p>In SQLite and MySQL (with default settings), <code>LIKE</code> ignores upper and lower case for English letters, so <code>'%cable%'</code> found "USB-C Cable". PostgreSQL's <code>LIKE</code> is case-sensitive; use <code>ILIKE</code> there for case-insensitive matching.</p>
+
+  <h2>Searching for a real % or _ (ESCAPE)</h2>
+  <p>What if you want to find text that contains an actual <code>%</code>? Pick an escape character and declare it with <code>ESCAPE</code>. The character after it is taken literally.</p>
+  <script type="text/x-sql" class="demo">SELECT name FROM products WHERE name LIKE '%50\%%' ESCAPE '\';</script>
+  <p>Read the pattern as: <code>%</code> anything, <code>50</code>, <code>\%</code> a real percent sign, <code>%</code> anything.</p>
+
+  <h2>GLOB: Unix-style wildcards (SQLite)</h2>
+  <p>SQLite also has <code>GLOB</code>, which uses the same wildcards as file names in a Linux shell. It is <b>case-sensitive</b>.</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Wildcard</th><th>Meaning</th></tr>
+    <tr><td><code>*</code></td><td>any number of characters</td></tr>
+    <tr><td><code>?</code></td><td>exactly one character</td></tr>
+    <tr><td><code>[abc]</code></td><td>one character from the set</td></tr>
+    <tr><td><code>[a-f]</code></td><td>one character from the range</td></tr>
+    <tr><td><code>[^abc]</code></td><td>one character NOT in the set</td></tr>
+  </table></div>
+  <script type="text/x-sql" class="demo">SELECT name FROM products WHERE name GLOB '[MW]*';   -- starts with M or W</script>
+  <script type="text/x-sql" class="demo">SELECT name FROM products WHERE name GLOB '*[0-9]*'; -- contains a digit</script>
+
+  <h2>Square brackets in SQL Server LIKE</h2>
+  <p>Microsoft SQL Server adds bracket wildcards to <code>LIKE</code> itself. These don't work in SQLite or MySQL.</p>
+  <span class="dialect">MSSQL</span>
+  <pre class="static"><code>SELECT name FROM products WHERE name LIKE '[MW]%';    -- starts with M or W
+SELECT name FROM products WHERE name LIKE '[^A-M]%';  -- does not start with A to M
+SELECT name FROM products WHERE name LIKE '%[%]%';    -- contains a real %</code></pre>
+  <p>Microsoft Access is different again: it uses <code>*</code> and <code>?</code> in <code>LIKE</code>.</p>
+
+  <h2>Regular expressions</h2>
+  <p>For complex patterns, most databases support regular expressions. The SQLite in this page doesn't, so these are for reference:</p>
+  <span class="dialect">MySQL · PostgreSQL</span>
+  <pre class="static"><code>-- MySQL: REGEXP (or RLIKE)
+SELECT username FROM users WHERE username REGEXP '^[a-c]';
+-- PostgreSQL: ~ is case-sensitive, ~* ignores case
+SELECT username FROM users WHERE username ~ '^[a-c]';</code></pre>
+
+  <h2>All the "star" meanings in one place</h2>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Where</th><th>Symbol</th><th>Meaning</th></tr>
+    <tr><td><code>SELECT *</code></td><td><code>*</code></td><td>all columns</td></tr>
+    <tr><td><code>COUNT(*)</code></td><td><code>*</code></td><td>count all rows</td></tr>
+    <tr><td><code>price * 2</code></td><td><code>*</code></td><td>multiplication</td></tr>
+    <tr><td><code>LIKE</code></td><td><code>%</code> <code>_</code></td><td>many characters / one character</td></tr>
+    <tr><td><code>GLOB</code> (SQLite)</td><td><code>*</code> <code>?</code> <code>[ ]</code></td><td>many / one / set of characters</td></tr>
+    <tr><td><code>LIKE</code> (MSSQL)</td><td><code>[ ]</code> <code>[^ ]</code></td><td>set / not in set</td></tr>
+    <tr><td><code>/* */</code></td><td><code>/*</code></td><td>start of a comment, not a wildcard</td></tr>
+  </table></div>
+
+  <div class="callout pentest">
+    <div class="callout-title">Pentest link</div>
+    <p>Search boxes often run <code>WHERE name LIKE '%<i>input</i>%'</code>. Typing just <code>%</code> or <code>_</code> can return every row, which tells you the input reaches a LIKE. In blind SQL injection you can also guess a secret one character at a time: <code>password LIKE 'a%'</code>, then <code>'b%'</code>, and so on, watching whether the page changes.</p>
+  </div>
+
+  <div class="ex" data-id="like-1"><div class="task"><span class="ex-badge">Exercise</span><p>Show the first and last name of customers whose last name starts with <code>C</code>.</p></div>
+    <script type="text/x-sql" class="answer">SELECT first_name, last_name FROM customers WHERE last_name LIKE 'C%';</script></div>
+  <div class="ex" data-id="like-2"><div class="task"><span class="ex-badge">Exercise</span><p>Show the names of products whose second letter is <code>i</code>.</p></div>
+    <p class="hint" hidden>One underscore for the first letter, then i, then %.</p>
+    <script type="text/x-sql" class="answer">SELECT name FROM products WHERE name LIKE '_i%';</script></div>
+  <div class="ex" data-id="like-3"><div class="task"><span class="ex-badge">Exercise</span><p>Show usernames that contain the letter <code>e</code> anywhere.</p></div>
+    <script type="text/x-sql" class="answer">SELECT username FROM users WHERE username LIKE '%e%';</script></div>
+  <div class="ex" data-id="like-4"><div class="task"><span class="ex-badge">Exercise</span><p>Using <code>GLOB</code>, show product names that end with a digit.</p></div>
+    <script type="text/x-sql" class="answer">SELECT name FROM products WHERE name GLOB '*[0-9]';</script></div>
+</section>
+
+<!-- ============ 5 ORDER ============ -->
+<section class="lesson" data-id="order" data-num="05" data-group="Basics" data-title="ORDER BY and LIMIT">
+  <div class="eyebrow">Lesson 05 · Basics</div>
+  <h1>ORDER BY and LIMIT</h1>
+  <p class="lead">Rows come back in no guaranteed order unless you ask for one. <code>ORDER BY</code> sorts, <code>LIMIT</code> cuts the list short.</p>
+
+  <h2>Sorting</h2>
+  <p><code>ASC</code> is ascending (A to Z, small to big) and is the default. <code>DESC</code> is descending.</p>
+  <script type="text/x-sql" class="demo">SELECT name, price FROM products ORDER BY price DESC;</script>
+  <p>Sort by several columns: the second one breaks ties in the first.</p>
+  <script type="text/x-sql" class="demo">SELECT category, name, price FROM products ORDER BY category ASC, price DESC;</script>
+  <p>NULLs sort first in ascending order in SQLite, MySQL and MSSQL, and last in PostgreSQL and Oracle. SQLite and PostgreSQL let you choose with <code>NULLS FIRST</code> / <code>NULLS LAST</code>.</p>
+  <script type="text/x-sql" class="demo">SELECT name, stock FROM products ORDER BY stock NULLS LAST;</script>
+
+  <h2>Sort by column number</h2>
+  <p>You can sort by the position of a column in your <code>SELECT</code> list. <code>ORDER BY 2</code> means "by the second column".</p>
+  <script type="text/x-sql" class="demo">SELECT name, price FROM products ORDER BY 2;</script>
+  <p>Now ask for a column that doesn't exist:</p>
+  <script type="text/x-sql" class="demo">SELECT name, price FROM products ORDER BY 3;</script>
+  <div class="callout pentest">
+    <div class="callout-title">Pentest link</div>
+    <p>That error is a classic way to count columns during SQL injection. Inject <code>ORDER BY 1</code>, <code>ORDER BY 2</code>, <code>ORDER BY 3</code>... The first number that causes an error tells you the query has one column fewer than that number. You need that count for UNION attacks.</p>
+  </div>
+
+  <h2>LIMIT and OFFSET</h2>
+  <p><code>LIMIT n</code> returns at most n rows. <code>OFFSET m</code> skips the first m rows first. Together they make pages: page 1 is <code>LIMIT 5 OFFSET 0</code>, page 2 is <code>LIMIT 5 OFFSET 5</code>.</p>
+  <script type="text/x-sql" class="demo">SELECT name, price FROM products ORDER BY price DESC LIMIT 3;</script>
+  <script type="text/x-sql" class="demo">SELECT name FROM products ORDER BY name LIMIT 5 OFFSET 5;</script>
+  <p>SQLite and MySQL also accept a short form, <code>LIMIT offset, count</code>. Careful: the offset comes first.</p>
+  <script type="text/x-sql" class="demo">SELECT username FROM users LIMIT 2, 1;   -- skip 2, take 1: the third user</script>
+  <span class="dialect">Other dialects</span>
+  <pre class="static"><code>-- MSSQL
+SELECT TOP 3 name, price FROM products ORDER BY price DESC;
+SELECT name FROM products ORDER BY name OFFSET 5 ROWS FETCH NEXT 5 ROWS ONLY;
+-- Oracle 12c and later, PostgreSQL
+SELECT name, price FROM products ORDER BY price DESC FETCH FIRST 3 ROWS ONLY;</code></pre>
+  <div class="callout pentest">
+    <div class="callout-title">Pentest link</div>
+    <p>When an injection can show only one value at a time, attackers walk through a table with <code>LIMIT 1 OFFSET 0</code>, <code>LIMIT 1 OFFSET 1</code>, <code>LIMIT 1 OFFSET 2</code>, and so on.</p>
+  </div>
+
+  <div class="ex" data-id="order-1" data-ordered="1"><div class="task"><span class="ex-badge">Exercise</span><p>Show the name and price of the 3 cheapest products, cheapest first.</p></div>
+    <script type="text/x-sql" class="answer">SELECT name, price FROM products ORDER BY price ASC LIMIT 3;</script></div>
+  <div class="ex" data-id="order-2" data-ordered="1"><div class="task"><span class="ex-badge">Exercise</span><p>Show employees' first name and hire date, from the longest-serving to the newest.</p></div>
+    <script type="text/x-sql" class="answer">SELECT first_name, hire_date FROM employees ORDER BY hire_date ASC;</script></div>
+  <div class="ex" data-id="order-3" data-ordered="1"><div class="task"><span class="ex-badge">Exercise</span><p>Show only the username of the 4th user when users are sorted by <code>id</code>.</p></div>
+    <p class="hint" hidden>Skip 3 rows, take 1.</p>
+    <script type="text/x-sql" class="answer">SELECT username FROM users ORDER BY id LIMIT 1 OFFSET 3;</script></div>
+</section>
+
+<!-- ============ 6 FUNCTIONS ============ -->
+<section class="lesson" data-id="functions" data-num="06" data-group="Intermediate" data-title="Functions and CASE">
+  <div class="eyebrow">Lesson 06 · Intermediate</div>
+  <h1>Functions, CASE and NULL handling</h1>
+  <p class="lead">Functions transform values: cut text, change case, round numbers, read dates. Several of them are the exact tools used to pull data out character by character in blind SQL injection.</p>
+
+  <h2>Text functions</h2>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Function</th><th>Does</th><th>Example → result</th></tr>
+    <tr><td><code>UPPER(s)</code> / <code>LOWER(s)</code></td><td>change case</td><td><code>UPPER('bob')</code> → BOB</td></tr>
+    <tr><td><code>LENGTH(s)</code></td><td>number of characters</td><td><code>LENGTH('admin')</code> → 5</td></tr>
+    <tr><td><code>SUBSTR(s, start, len)</code></td><td>part of the text. Counting starts at 1.</td><td><code>SUBSTR('admin', 2, 3)</code> → dmi</td></tr>
+    <tr><td><code>TRIM(s)</code></td><td>remove spaces at both ends</td><td><code>TRIM('  hi ')</code> → hi</td></tr>
+    <tr><td><code>REPLACE(s, a, b)</code></td><td>replace every a with b</td><td><code>REPLACE('a-b', '-', '+')</code> → a+b</td></tr>
+    <tr><td><code>INSTR(s, find)</code></td><td>position of find (0 if missing)</td><td><code>INSTR('admin', 'm')</code> → 3</td></tr>
+    <tr><td><code>a || b</code></td><td>join texts (concatenate)</td><td><code>'ad' || 'min'</code> → admin</td></tr>
+  </table></div>
+  <script type="text/x-sql" class="demo">SELECT first_name || ' ' || last_name AS full_name,
+       UPPER(country) AS country,
+       LENGTH(email) AS email_length
+FROM customers;</script>
+  <script type="text/x-sql" class="demo">SELECT email, SUBSTR(email, INSTR(email, '@') + 1) AS domain FROM users;</script>
+  <p>Joining text is different in each database: MySQL uses <code>CONCAT('a','b')</code>, MSSQL uses <code>'a' + 'b'</code>, PostgreSQL and Oracle use <code>||</code> like SQLite. MSSQL uses <code>LEN()</code> instead of <code>LENGTH()</code>, and <code>SUBSTRING()</code> works almost everywhere.</p>
+
+  <h2>Numbers</h2>
+  <script type="text/x-sql" class="demo">SELECT 7 / 2 AS int_division, 7 / 2.0 AS real_division, 7 % 2 AS remainder,
+       ROUND(9.876, 1) AS rounded, ABS(-5) AS absolute;</script>
+  <p>Watch out: dividing two whole numbers gives a whole number in SQLite, PostgreSQL and MSSQL (<code>7 / 2</code> is 3). Make one of them a decimal to get 3.5. MySQL returns 3.5 either way.</p>
+
+  <h2>Dates</h2>
+  <p>SQLite stores dates as text and gives you functions to work with them.</p>
+  <script type="text/x-sql" class="demo">SELECT date('now') AS today,
+       strftime('%Y', '2026-03-15') AS year,
+       strftime('%m', '2026-03-15') AS month,
+       date('2026-03-15', '+30 days') AS plus_30,
+       julianday('2026-12-31') - julianday('2026-01-01') AS days_between;</script>
+  <script type="text/x-sql" class="demo">SELECT id, order_date FROM orders WHERE strftime('%m', order_date) = '03';</script>
+  <p>Other databases have real date types: MySQL has <code>NOW()</code>, <code>YEAR(d)</code>, <code>DATEDIFF()</code>; MSSQL has <code>GETDATE()</code>, <code>DATEPART()</code>; PostgreSQL has <code>NOW()</code>, <code>EXTRACT(YEAR FROM d)</code>.</p>
+
+  <h2>Handling NULL</h2>
+  <ul>
+    <li><code>COALESCE(a, b, c)</code> returns the first value that isn't NULL. Works everywhere.</li>
+    <li><code>IFNULL(a, b)</code> is the two-value version (SQLite, MySQL). MSSQL calls it <code>ISNULL</code>, Oracle <code>NVL</code>.</li>
+    <li><code>NULLIF(a, b)</code> returns NULL if a equals b.</li>
+  </ul>
+  <script type="text/x-sql" class="demo">SELECT first_name, COALESCE(email, 'no email') AS email FROM customers;</script>
+
+  <h2>CASE: if/else inside a query</h2>
+  <p><code>CASE</code> checks conditions from top to bottom and returns the first match. <code>ELSE</code> is the fallback. Always close with <code>END</code>.</p>
+  <script type="text/x-sql" class="demo">SELECT name, price,
+  CASE
+    WHEN price < 20  THEN 'cheap'
+    WHEN price < 100 THEN 'normal'
+    ELSE 'expensive'
+  END AS price_level
+FROM products;</script>
+
+  <h2>CAST and characters as numbers</h2>
+  <p><code>CAST(x AS type)</code> converts a value. <code>unicode()</code> gives the number of a character, <code>char()</code> turns numbers back into characters, <code>hex()</code> shows the bytes.</p>
+  <script type="text/x-sql" class="demo">SELECT CAST('42' AS INTEGER) + 1 AS cast_result,
+       unicode('A') AS code_of_A,
+       char(97, 100, 109, 105, 110) AS from_codes,
+       hex('admin') AS hex_value;</script>
+  <div class="callout pentest">
+    <div class="callout-title">Pentest link</div>
+    <p>In blind injection you can't see data, only "true" or "false" (the page changes or it doesn't). So you ask yes/no questions: <code>SUBSTR(password,1,1) = 'S'</code>? Or faster, with a binary search on the character code: <code>unicode(SUBSTR(password,1,1)) &gt; 77</code>? And <code>char()</code> (MySQL <code>CHAR()</code>, MSSQL <code>CHAR()</code>, PostgreSQL <code>CHR()</code>) builds text without typing a single quote, which helps when quotes are filtered.</p>
+  </div>
+  <script type="text/x-sql" class="demo">-- A yes/no question about a secret: does admin's password start with S?
+SELECT SUBSTR(password, 1, 1) = 'S' AS answer FROM users WHERE username = 'admin';</script>
+
+  <div class="ex" data-id="functions-1"><div class="task"><span class="ex-badge">Exercise</span><p>Show every customer's full name as one column, last name first, like <code>Levi, Noam</code>.</p></div>
+    <script type="text/x-sql" class="answer">SELECT last_name || ', ' || first_name FROM customers;</script></div>
+  <div class="ex" data-id="functions-2"><div class="task"><span class="ex-badge">Exercise</span><p>Show each username in UPPERCASE, and the length of its password.</p></div>
+    <script type="text/x-sql" class="answer">SELECT UPPER(username), LENGTH(password) FROM users;</script></div>
+  <div class="ex" data-id="functions-3"><div class="task"><span class="ex-badge">Exercise</span><p>Show each product's name and a column that says <code>out</code> when stock is 0, <code>unknown</code> when stock is NULL, and <code>in stock</code> otherwise.</p></div>
+    <p class="hint" hidden>Use CASE with WHEN stock = 0 and WHEN stock IS NULL.</p>
+    <script type="text/x-sql" class="answer">SELECT name, CASE WHEN stock = 0 THEN 'out' WHEN stock IS NULL THEN 'unknown' ELSE 'in stock' END FROM products;</script></div>
+  <div class="ex" data-id="functions-4"><div class="task"><span class="ex-badge">Exercise</span><p>Show only the first 3 characters of the password of the user <code>carol</code>.</p></div>
+    <script type="text/x-sql" class="answer">SELECT SUBSTR(password, 1, 3) FROM users WHERE username = 'carol';</script></div>
+</section>
+
+<!-- ============ 7 GROUP ============ -->
+<section class="lesson" data-id="group" data-num="07" data-group="Intermediate" data-title="GROUP BY and aggregates">
+  <div class="eyebrow">Lesson 07 · Intermediate</div>
+  <h1>Counting and grouping</h1>
+  <p class="lead">Aggregate functions turn many rows into one answer: how many, how much, the biggest. <code>GROUP BY</code> does that per group. This is how you answer real questions like "which IP failed to log in the most?"</p>
+
+  <h2>Aggregate functions</h2>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Function</th><th>Returns</th></tr>
+    <tr><td><code>COUNT(*)</code></td><td>number of rows</td></tr>
+    <tr><td><code>COUNT(column)</code></td><td>number of rows where that column is not NULL</td></tr>
+    <tr><td><code>COUNT(DISTINCT column)</code></td><td>number of different values</td></tr>
+    <tr><td><code>SUM(x)</code> / <code>AVG(x)</code></td><td>total / average</td></tr>
+    <tr><td><code>MIN(x)</code> / <code>MAX(x)</code></td><td>smallest / largest (also works on text and dates)</td></tr>
+    <tr><td><code>GROUP_CONCAT(x, sep)</code></td><td>all values joined into one text</td></tr>
+  </table></div>
+  <script type="text/x-sql" class="demo">SELECT COUNT(*) AS customers, COUNT(email) AS with_email, COUNT(DISTINCT country) AS countries
+FROM customers;</script>
+  <script type="text/x-sql" class="demo">SELECT MIN(price), MAX(price), ROUND(AVG(price), 2), SUM(stock) FROM products;</script>
+
+  <h2>GROUP BY</h2>
+  <p><code>GROUP BY</code> splits rows into groups that share a value, then runs the aggregate once per group.</p>
+  <script type="text/x-sql" class="demo">SELECT country, COUNT(*) AS customers
+FROM customers
+GROUP BY country
+ORDER BY customers DESC;</script>
+  <script type="text/x-sql" class="demo">SELECT category, COUNT(*) AS products, ROUND(AVG(price), 2) AS avg_price
+FROM products
+GROUP BY category;</script>
+  <p>Rule: every column in <code>SELECT</code> must be either in <code>GROUP BY</code> or inside an aggregate. MySQL (strict mode), PostgreSQL and MSSQL give an error otherwise. SQLite allows it but returns a value from a random row in the group, which is a quiet bug.</p>
+
+  <h2>HAVING: filter the groups</h2>
+  <p><code>WHERE</code> filters rows <b>before</b> grouping. <code>HAVING</code> filters groups <b>after</b> grouping, so it can use aggregates.</p>
+  <script type="text/x-sql" class="demo">-- Defensive SQL: which IPs failed to log in more than 3 times?
+SELECT ip, COUNT(*) AS failures, MIN(attempt_time) AS first_try, MAX(attempt_time) AS last_try
+FROM login_attempts
+WHERE success = 0
+GROUP BY ip
+HAVING COUNT(*) > 3
+ORDER BY failures DESC;</script>
+  <p>That's a real brute-force detection query. A SOC analyst runs the same idea against authentication logs.</p>
+
+  <h2>GROUP_CONCAT: many rows in one cell</h2>
+  <script type="text/x-sql" class="demo">SELECT GROUP_CONCAT(username, ', ') AS all_users FROM users;</script>
+  <script type="text/x-sql" class="demo">SELECT role, GROUP_CONCAT(username) AS members FROM users GROUP BY role;</script>
+  <div class="callout pentest">
+    <div class="callout-title">Pentest link</div>
+    <p>Many injectable pages show only the first row of a result. <code>GROUP_CONCAT(username || ':' || password)</code> packs every user into one value, so one request dumps the whole table. PostgreSQL uses <code>STRING_AGG(x, ',')</code>, MSSQL 2017+ <code>STRING_AGG</code>, Oracle <code>LISTAGG</code>.</p>
+  </div>
+
+  <h2>The order of the clauses</h2>
+  <p>You must write clauses in this order:</p>
+  <pre class="static"><code>SELECT   columns
+FROM     table
+WHERE    row filter
+GROUP BY grouping
+HAVING   group filter
+ORDER BY sorting
+LIMIT    how many</code></pre>
+  <p>But the database runs them in a different order: <code>FROM</code> → <code>WHERE</code> → <code>GROUP BY</code> → <code>HAVING</code> → <code>SELECT</code> → <code>ORDER BY</code> → <code>LIMIT</code>. That's why <code>WHERE</code> can't use an aggregate (groups don't exist yet), and why <code>ORDER BY</code> can use a column alias.</p>
+
+  <div class="ex" data-id="group-1"><div class="task"><span class="ex-badge">Exercise</span><p>Count how many users are active.</p></div>
+    <script type="text/x-sql" class="answer">SELECT COUNT(*) FROM users WHERE is_active = 1;</script></div>
+  <div class="ex" data-id="group-2"><div class="task"><span class="ex-badge">Exercise</span><p>Show each order <code>status</code> and how many orders have it.</p></div>
+    <script type="text/x-sql" class="answer">SELECT status, COUNT(*) FROM orders GROUP BY status;</script></div>
+  <div class="ex" data-id="group-3"><div class="task"><span class="ex-badge">Exercise</span><p>Show each department_id and the highest salary in it, only for departments where the highest salary is over 17000. Ignore employees with no department.</p></div>
+    <script type="text/x-sql" class="answer">SELECT department_id, MAX(salary) FROM employees WHERE department_id IS NOT NULL GROUP BY department_id HAVING MAX(salary) > 17000;</script></div>
+  <div class="ex" data-id="group-4"><div class="task"><span class="ex-badge">Exercise</span><p>In one cell, list every username with its password, in the form <code>admin:Sup3rS3cret!</code>, separated by commas.</p></div>
+    <p class="hint" hidden>GROUP_CONCAT(username || ':' || password)</p>
+    <script type="text/x-sql" class="answer">SELECT GROUP_CONCAT(username || ':' || password) FROM users;</script></div>
+</section>
+
+<!-- ============ 8 JOINS ============ -->
+<section class="lesson" data-id="joins" data-num="08" data-group="Intermediate" data-title="JOIN">
+  <div class="eyebrow">Lesson 08 · Intermediate</div>
+  <h1>JOIN: combining tables</h1>
+  <p class="lead">Good databases don't repeat data. An order stores <code>customer_id = 2</code>, not the customer's name. A <code>JOIN</code> puts the pieces back together.</p>
+
+  <h2>INNER JOIN</h2>
+  <p><code>JOIN ... ON</code> matches rows from two tables using a condition, usually foreign key = primary key. An <b>inner</b> join (plain <code>JOIN</code> means inner) keeps only rows that have a match on both sides.</p>
+  <script type="text/x-sql" class="demo">SELECT orders.id, customers.first_name, orders.order_date
+FROM orders
+JOIN customers ON orders.customer_id = customers.id;</script>
+  <p>Table aliases make this shorter. <code>o</code> and <code>c</code> are nicknames for the tables:</p>
+  <script type="text/x-sql" class="demo">SELECT o.id, c.first_name, p.name AS product, o.quantity, p.price * o.quantity AS total
+FROM orders o
+JOIN customers c ON o.customer_id = c.id
+JOIN products  p ON o.product_id  = p.id
+ORDER BY o.id;</script>
+  <p>If two tables have a column with the same name (both have <code>id</code>), you must say which one: <code>o.id</code>. Otherwise you get an "ambiguous column name" error.</p>
+
+  <h2>LEFT JOIN: keep everything on the left</h2>
+  <p>A <code>LEFT JOIN</code> keeps every row of the first (left) table. Where there is no match, the right side's columns are NULL.</p>
+  <script type="text/x-sql" class="demo">SELECT e.first_name, d.name AS department
+FROM employees e
+LEFT JOIN departments d ON e.department_id = d.id;</script>
+  <p>Noah has no department, so his department is NULL. With an inner join he would vanish. The pattern "LEFT JOIN, then keep the NULLs" finds rows with nothing on the other side:</p>
+  <script type="text/x-sql" class="demo">-- Customers who never placed an order
+SELECT c.first_name, c.last_name
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id
+WHERE o.id IS NULL;</script>
+
+  <h2>RIGHT, FULL and CROSS JOIN</h2>
+  <ul>
+    <li><code>RIGHT JOIN</code> keeps every row of the right table. It is a LEFT JOIN with the tables swapped. SQLite supports it from version 3.39.</li>
+    <li><code>FULL OUTER JOIN</code> keeps every row from both sides. MySQL doesn't support it.</li>
+    <li><code>CROSS JOIN</code> pairs every row with every row: 10 × 5 rows = 50 rows.</li>
+  </ul>
+  <script type="text/x-sql" class="demo">SELECT e.first_name, d.name AS department
+FROM employees e
+FULL OUTER JOIN departments d ON e.department_id = d.id;</script>
+  <p>You may also see the old comma style, which is an inner join written with <code>WHERE</code>:</p>
+  <script type="text/x-sql" class="demo">SELECT c.first_name, o.order_date FROM customers c, orders o WHERE o.customer_id = c.id;</script>
+
+  <h2>Self join: a table joined to itself</h2>
+  <p><code>employees.manager_id</code> points to another row in <code>employees</code>. Join the table to itself with two different aliases:</p>
+  <script type="text/x-sql" class="demo">SELECT e.first_name AS employee, m.first_name AS manager
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.id;</script>
+
+  <h2>JOIN + GROUP BY</h2>
+  <p>Most real reports join first, then group:</p>
+  <script type="text/x-sql" class="demo">SELECT d.name, COUNT(e.id) AS staff, ROUND(AVG(e.salary)) AS avg_salary
+FROM departments d
+LEFT JOIN employees e ON e.department_id = d.id
+GROUP BY d.name
+ORDER BY staff DESC;</script>
+  <p>Note <code>COUNT(e.id)</code>, not <code>COUNT(*)</code>: Marketing has no employees, and <code>COUNT(*)</code> would count its NULL row as 1.</p>
+
+  <div class="ex" data-id="joins-1"><div class="task"><span class="ex-badge">Exercise</span><p>Show every order's id, the customer's first name and the product name.</p></div>
+    <script type="text/x-sql" class="answer">SELECT o.id, c.first_name, p.name FROM orders o JOIN customers c ON o.customer_id = c.id JOIN products p ON o.product_id = p.id;</script></div>
+  <div class="ex" data-id="joins-2"><div class="task"><span class="ex-badge">Exercise</span><p>Show the names of departments that have no employees.</p></div>
+    <p class="hint" hidden>departments LEFT JOIN employees, WHERE employees.id IS NULL.</p>
+    <script type="text/x-sql" class="answer">SELECT d.name FROM departments d LEFT JOIN employees e ON e.department_id = d.id WHERE e.id IS NULL;</script></div>
+  <div class="ex" data-id="joins-3"><div class="task"><span class="ex-badge">Exercise</span><p>Show each employee's first name and their manager's first name, only for employees who have a manager.</p></div>
+    <script type="text/x-sql" class="answer">SELECT e.first_name, m.first_name FROM employees e JOIN employees m ON e.manager_id = m.id;</script></div>
+  <div class="ex" data-id="joins-4"><div class="task"><span class="ex-badge">Exercise</span><p>Show each customer's first name and the total money they spent (quantity × price), for all their orders that were not cancelled.</p></div>
+    <p class="hint" hidden>Join orders and products and customers, filter status <> 'cancelled', GROUP BY the customer, SUM(o.quantity * p.price).</p>
+    <script type="text/x-sql" class="answer">SELECT c.first_name, SUM(o.quantity * p.price) FROM orders o JOIN customers c ON o.customer_id = c.id JOIN products p ON o.product_id = p.id WHERE o.status <> 'cancelled' GROUP BY c.id;</script></div>
+</section>
+
+<!-- ============ 9 SUBQUERIES & UNION ============ -->
+<section class="lesson" data-id="subqueries" data-num="09" data-group="Intermediate" data-title="Subqueries and UNION">
+  <div class="eyebrow">Lesson 09 · Intermediate</div>
+  <h1>Subqueries and UNION</h1>
+  <p class="lead">A subquery is a query inside a query. <code>UNION</code> glues the results of two queries together. UNION is the engine of the most famous SQL injection technique, so take your time here.</p>
+
+  <h2>A subquery as a value</h2>
+  <p>Put a query in parentheses and use its result like a value. This finds products more expensive than the average:</p>
+  <script type="text/x-sql" class="demo">SELECT name, price FROM products
+WHERE price > (SELECT AVG(price) FROM products);</script>
+
+  <h2>IN and NOT IN with a subquery</h2>
+  <script type="text/x-sql" class="demo">-- Customers who ordered something that was delivered
+SELECT first_name FROM customers
+WHERE id IN (SELECT customer_id FROM orders WHERE status = 'delivered');</script>
+  <p>Careful with <code>NOT IN</code>: if the subquery returns even one NULL, <code>NOT IN</code> returns nothing. <code>NOT EXISTS</code> doesn't have that problem.</p>
+
+  <h2>EXISTS</h2>
+  <p><code>EXISTS (subquery)</code> is true if the subquery returns at least one row. The subquery can refer to the outer row; that's called a <b>correlated</b> subquery.</p>
+  <script type="text/x-sql" class="demo">SELECT p.name FROM products p
+WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.product_id = p.id);</script>
+
+  <h2>A subquery as a table, and WITH</h2>
+  <p>A subquery in <code>FROM</code> acts like a temporary table. It needs an alias.</p>
+  <script type="text/x-sql" class="demo">SELECT category, avg_price FROM
+  (SELECT category, AVG(price) AS avg_price FROM products GROUP BY category) AS t
+WHERE avg_price > 40;</script>
+  <p><code>WITH</code> (a CTE, common table expression) does the same thing but reads top to bottom:</p>
+  <script type="text/x-sql" class="demo">WITH spending AS (
+  SELECT o.customer_id, SUM(o.quantity * p.price) AS total
+  FROM orders o JOIN products p ON p.id = o.product_id
+  GROUP BY o.customer_id
+)
+SELECT c.first_name, s.total
+FROM spending s JOIN customers c ON c.id = s.customer_id
+ORDER BY s.total DESC;</script>
+
+  <h2>UNION: stacking results</h2>
+  <p><code>UNION</code> puts the rows of a second query under the rows of the first. The rules:</p>
+  <ol>
+    <li>Both queries must return the <b>same number of columns</b>.</li>
+    <li>The columns should have compatible types (SQLite is relaxed about this; PostgreSQL, MSSQL and Oracle are strict).</li>
+    <li>Column names come from the first query.</li>
+    <li><code>UNION</code> removes duplicate rows. <code>UNION ALL</code> keeps them (and is faster).</li>
+  </ol>
+  <script type="text/x-sql" class="demo">SELECT username, email FROM users
+UNION
+SELECT first_name, email FROM customers;</script>
+  <p>The two tables have nothing in common, and that's fine. UNION doesn't care where the data comes from, only about the number of columns. Now break rule 1:</p>
+  <script type="text/x-sql" class="demo">SELECT name, price FROM products
+UNION
+SELECT username FROM users;</script>
+  <p>Fix it with a placeholder. <code>NULL</code> fits any column type, so it is the safe filler:</p>
+  <script type="text/x-sql" class="demo">SELECT name, price FROM products WHERE category = 'Boards'
+UNION
+SELECT username, NULL FROM users;</script>
+  <div class="callout pentest">
+    <div class="callout-title">Pentest link: why UNION matters</div>
+    <p>Suppose a shop page runs <code>SELECT name, price FROM products WHERE category = '<i>input</i>'</code> and shows the rows. If you can add <code>UNION SELECT username, password FROM users</code> to the end, the page will happily show usernames and passwords as if they were products. Steps: find the column count (<code>ORDER BY</code> trick or <code>UNION SELECT NULL, NULL...</code>), find which columns are displayed, then pull data. You'll do exactly this in Lesson 12.</p>
+  </div>
+  <p>Related operators: <code>INTERSECT</code> keeps rows found in both queries, <code>EXCEPT</code> (Oracle: <code>MINUS</code>) keeps rows of the first query that aren't in the second.</p>
+  <script type="text/x-sql" class="demo">SELECT city FROM customers EXCEPT SELECT location FROM departments;</script>
+
+  <div class="ex" data-id="sub-1"><div class="task"><span class="ex-badge">Exercise</span><p>Show the first name and salary of employees who earn more than the average salary.</p></div>
+    <script type="text/x-sql" class="answer">SELECT first_name, salary FROM employees WHERE salary > (SELECT AVG(salary) FROM employees);</script></div>
+  <div class="ex" data-id="sub-2"><div class="task"><span class="ex-badge">Exercise</span><p>Show the first and last names of customers who have never placed an order. Use a subquery (not a JOIN).</p></div>
+    <script type="text/x-sql" class="answer">SELECT first_name, last_name FROM customers WHERE id NOT IN (SELECT customer_id FROM orders);</script></div>
+  <div class="ex" data-id="sub-3"><div class="task"><span class="ex-badge">Exercise</span><p>Make one list of every email address in the database: from <code>users</code> and from <code>customers</code>, with no duplicates.</p></div>
+    <script type="text/x-sql" class="answer">SELECT email FROM users UNION SELECT email FROM customers;</script></div>
+  <div class="ex" data-id="sub-4"><div class="task"><span class="ex-badge">Exercise</span><p>Return the names of products in the <code>Storage</code> category, and under them, in the same two columns, every username with its password.</p></div>
+    <p class="hint" hidden>SELECT name, price FROM products WHERE ... UNION SELECT username, password FROM users</p>
+    <script type="text/x-sql" class="answer">SELECT name, price FROM products WHERE category = 'Storage' UNION SELECT username, password FROM users;</script></div>
+</section>
+
+<!-- ============ 10 MODIFY ============ -->
+<section class="lesson" data-id="modify" data-num="10" data-group="Intermediate" data-title="INSERT, UPDATE, DELETE">
+  <div class="eyebrow">Lesson 10 · Intermediate</div>
+  <h1>Changing data and tables</h1>
+  <p class="lead">So far you only read data. Now you'll add, change and delete rows, and create tables. These commands are powerful and some can't be undone.</p>
+  <div class="callout">
+    <div class="callout-title">Examples here change the shared database</div>
+    <p>The examples in this lesson really modify the data that other examples read. When you want the original data back: <button type="button" class="reset-db">Reset database</button></p>
+  </div>
+
+  <h2>INSERT: add rows</h2>
+  <p>List the columns, then the values in the same order. Columns you skip get their default (or NULL). <code>id</code> fills itself in because it is an <code>INTEGER PRIMARY KEY</code>.</p>
+  <script type="text/x-sql" class="demo">INSERT INTO users (username, password, email, role, is_active, created_at)
+VALUES ('frank', 'changeme', 'frank@shop.test', 'user', 1, date('now'));
+
+SELECT * FROM users WHERE username = 'frank';</script>
+  <p>Insert several rows at once, or insert the result of a query:</p>
+  <script type="text/x-sql" class="demo">INSERT INTO departments (name, location) VALUES ('Legal', 'Haifa'), ('Support', 'Tel Aviv');
+SELECT * FROM departments;</script>
+
+  <h2>UPDATE: change rows</h2>
+  <script type="text/x-sql" class="demo">UPDATE products SET price = price * 0.8 WHERE category = 'Networking';
+SELECT name, price FROM products WHERE category = 'Networking';</script>
+  <div class="callout danger">
+    <div class="callout-title">Always write the WHERE first</div>
+    <p><code>UPDATE users SET role = 'admin';</code> with no <code>WHERE</code> makes <b>every</b> user an admin. <code>DELETE FROM users;</code> deletes every user. A good habit: write the <code>SELECT ... WHERE</code> first, check it returns only the rows you want, then change <code>SELECT</code> to <code>UPDATE</code> or <code>DELETE</code>.</p>
+  </div>
+
+  <h2>DELETE: remove rows</h2>
+  <script type="text/x-sql" class="demo">DELETE FROM login_attempts WHERE success = 1;
+SELECT COUNT(*) AS remaining FROM login_attempts;</script>
+
+  <h2>CREATE TABLE</h2>
+  <p>Define each column with a name, a type and optional <b>constraints</b> (rules the database enforces):</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Constraint</th><th>Rule</th></tr>
+    <tr><td><code>PRIMARY KEY</code></td><td>unique ID of the row, never NULL</td></tr>
+    <tr><td><code>NOT NULL</code></td><td>a value is required</td></tr>
+    <tr><td><code>UNIQUE</code></td><td>no two rows may have the same value</td></tr>
+    <tr><td><code>DEFAULT x</code></td><td>value used when none is given</td></tr>
+    <tr><td><code>CHECK (condition)</code></td><td>the value must pass the condition</td></tr>
+    <tr><td><code>REFERENCES t(col)</code></td><td>foreign key: must exist in another table</td></tr>
+  </table></div>
+  <script type="text/x-sql" class="demo">CREATE TABLE tickets (
+  id          INTEGER PRIMARY KEY,
+  title       TEXT NOT NULL,
+  priority    TEXT DEFAULT 'normal' CHECK (priority IN ('low', 'normal', 'high')),
+  assigned_to INTEGER REFERENCES employees(id),
+  created     TEXT DEFAULT CURRENT_TIMESTAMP
+);
+INSERT INTO tickets (title, assigned_to) VALUES ('Printer offline', 9);
+INSERT INTO tickets (title, priority) VALUES ('VPN down for sales', 'high');
+SELECT * FROM tickets;</script>
+  <p>Now try to break a rule. Each of these should fail:</p>
+  <script type="text/x-sql" class="demo">INSERT INTO tickets (priority) VALUES ('high');           -- title is NOT NULL</script>
+  <script type="text/x-sql" class="demo">INSERT INTO tickets (title, priority) VALUES ('x', 'urgent'); -- fails the CHECK</script>
+  <p>In MySQL, <code>INTEGER PRIMARY KEY</code> doesn't count up by itself; you write <code>id INT AUTO_INCREMENT PRIMARY KEY</code>. MSSQL uses <code>IDENTITY(1,1)</code>.</p>
+
+  <h2>ALTER and DROP</h2>
+  <script type="text/x-sql" class="demo">ALTER TABLE tickets ADD COLUMN status TEXT DEFAULT 'open';
+ALTER TABLE tickets RENAME TO helpdesk_tickets;
+SELECT * FROM helpdesk_tickets;</script>
+  <script type="text/x-sql" class="demo">DROP TABLE IF EXISTS helpdesk_tickets;   -- table and all its data are gone</script>
+  <p><code>IF EXISTS</code> avoids an error if the table isn't there. <code>TRUNCATE TABLE t</code> (MySQL, PostgreSQL, MSSQL) empties a table but keeps it; SQLite uses <code>DELETE FROM t</code>.</p>
+
+  <h2>Transactions: all or nothing</h2>
+  <p>Wrap several changes in <code>BEGIN</code> ... <code>COMMIT</code> and they happen together. <code>ROLLBACK</code> cancels everything since <code>BEGIN</code>. Banks rely on this: money must leave one account and arrive in the other, or neither.</p>
+  <script type="text/x-sql" class="demo">BEGIN;
+DELETE FROM customers;
+SELECT COUNT(*) AS during_transaction FROM customers;
+ROLLBACK;
+SELECT COUNT(*) AS after_rollback FROM customers;</script>
+
+  <h2>Indexes and views, briefly</h2>
+  <p>An <b>index</b> makes searches on a column faster, like the index at the back of a book. A <b>view</b> is a saved query you can select from like a table.</p>
+  <script type="text/x-sql" class="demo">CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+CREATE VIEW IF NOT EXISTS active_admins AS
+  SELECT username, email FROM users WHERE role = 'admin' AND is_active = 1;
+SELECT * FROM active_admins;</script>
+
+  <div class="callout pentest">
+    <div class="callout-title">Pentest link: stacked queries and the "do no harm" rule</div>
+    <p>Some databases and drivers run several statements sent together (<code>; DELETE ...</code>), called stacked queries. MSSQL and PostgreSQL drivers often allow it; PHP's common MySQL functions don't. Even on an authorized test, testers avoid payloads that change or delete data. You prove the vulnerability with a harmless read, like <code>SELECT @@version</code>, and write it up.</p>
+  </div>
+
+  <p>The exercises below run on a fresh copy, then the page runs a check query to see if your change worked.</p>
+  <div class="ex" data-id="mod-1"><div class="task"><span class="ex-badge">Exercise</span><p>Add a customer: first name <code>Ava</code>, last name <code>Green</code>, email <code>ava@mail.test</code>, city <code>Dublin</code>, country <code>Ireland</code>.</p></div>
+    <script type="text/x-sql" class="answer">INSERT INTO customers (first_name, last_name, email, city, country) VALUES ('Ava', 'Green', 'ava@mail.test', 'Dublin', 'Ireland');</script>
+    <script type="text/x-sql" class="check">SELECT first_name, last_name, email, city, country FROM customers ORDER BY id;</script></div>
+  <div class="ex" data-id="mod-2"><div class="task"><span class="ex-badge">Exercise</span><p>Deactivate (<code>is_active = 0</code>) every user whose role is <code>user</code> and whose username is <code>eve</code> or <code>alice</code>.</p></div>
+    <script type="text/x-sql" class="answer">UPDATE users SET is_active = 0 WHERE role = 'user' AND username IN ('eve', 'alice');</script>
+    <script type="text/x-sql" class="check">SELECT username, is_active FROM users ORDER BY id;</script></div>
+  <div class="ex" data-id="mod-3"><div class="task"><span class="ex-badge">Exercise</span><p>Delete every cancelled order.</p></div>
+    <script type="text/x-sql" class="answer">DELETE FROM orders WHERE status = 'cancelled';</script>
+    <script type="text/x-sql" class="check">SELECT id FROM orders ORDER BY id;</script></div>
+  <div class="ex" data-id="mod-4"><div class="task"><span class="ex-badge">Exercise</span><p>Create a table <code>notes</code> with an <code>id</code> primary key and a <code>body</code> text column that can't be NULL. Then insert one note with the body <code>hello</code>.</p></div>
+    <script type="text/x-sql" class="answer">CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL); INSERT INTO notes (body) VALUES ('hello');</script>
+    <script type="text/x-sql" class="check">SELECT body, (SELECT "notnull" FROM pragma_table_info('notes') WHERE name = 'body') FROM notes;</script></div>
+</section>
+
+<!-- ============ 11 SCHEMA ============ -->
+<section class="lesson" data-id="schema" data-num="11" data-group="Intermediate" data-title="Reading the schema">
+  <div class="eyebrow">Lesson 11 · Intermediate</div>
+  <h1>Asking the database about itself</h1>
+  <p class="lead">Every database keeps a catalog of its own tables and columns, and you can query it like any table. When you meet an unknown database, through a terminal or through an injection, this is how you find out what's inside.</p>
+
+  <h2>SQLite: sqlite_master</h2>
+  <p>SQLite keeps one row per table, index and view in <code>sqlite_master</code> (also called <code>sqlite_schema</code>). The <code>sql</code> column holds the exact <code>CREATE</code> statement.</p>
+  <script type="text/x-sql" class="demo">SELECT type, name FROM sqlite_master;</script>
+  <script type="text/x-sql" class="demo">SELECT sql FROM sqlite_master WHERE name = 'users';</script>
+  <p>Columns of one table, and the version:</p>
+  <script type="text/x-sql" class="demo">SELECT name, type, pk FROM pragma_table_info('users');</script>
+  <script type="text/x-sql" class="demo">SELECT sqlite_version();</script>
+
+  <h2>Everyone else: information_schema</h2>
+  <p>MySQL, PostgreSQL and MSSQL share a standard catalog called <code>information_schema</code>. Learn these two queries by heart:</p>
+  <span class="dialect">MySQL · PostgreSQL · MSSQL</span>
+  <pre class="static"><code>-- All tables
+SELECT table_schema, table_name FROM information_schema.tables;
+
+-- All columns of one table
+SELECT column_name, data_type FROM information_schema.columns
+WHERE table_name = 'users';
+
+-- MySQL: only the current database
+SELECT table_name FROM information_schema.tables WHERE table_schema = database();</code></pre>
+  <span class="dialect">Oracle</span>
+  <pre class="static"><code>SELECT table_name FROM all_tables;
+SELECT column_name FROM all_tab_columns WHERE table_name = 'USERS';</code></pre>
+
+  <h2>Who am I, and what is this?</h2>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Question</th><th>MySQL</th><th>PostgreSQL</th><th>MSSQL</th><th>Oracle</th><th>SQLite</th></tr>
+    <tr><td>Version</td><td><code>@@version</code>, <code>version()</code></td><td><code>version()</code></td><td><code>@@version</code></td><td><code>SELECT banner FROM v$version</code></td><td><code>sqlite_version()</code></td></tr>
+    <tr><td>Current user</td><td><code>user()</code>, <code>current_user()</code></td><td><code>current_user</code></td><td><code>SYSTEM_USER</code>, <code>USER_NAME()</code></td><td><code>SELECT user FROM dual</code></td><td>no users</td></tr>
+    <tr><td>Current database</td><td><code>database()</code></td><td><code>current_database()</code></td><td><code>DB_NAME()</code></td><td><code>SELECT ora_database_name FROM dual</code></td><td>always <code>main</code></td></tr>
+  </table></div>
+  <div class="callout pentest">
+    <div class="callout-title">Pentest link</div>
+    <p>An attacker who finds an injection doesn't know the table names. They read them from <code>information_schema.tables</code> (or <code>sqlite_master</code>), then the column names from <code>information_schema.columns</code>, then the data. The version tells them which dialect and which tricks to use. Defenders should know that this catalog is always there, which is one reason the database account an app uses should have as few rights as possible.</p>
+  </div>
+
+  <div class="ex" data-id="schema-1"><div class="task"><span class="ex-badge">Exercise</span><p>List the names of all tables in the database (only tables, not indexes or views).</p></div>
+    <script type="text/x-sql" class="answer">SELECT name FROM sqlite_master WHERE type = 'table';</script></div>
+  <div class="ex" data-id="schema-2"><div class="task"><span class="ex-badge">Exercise</span><p>List the column names of the <code>login_attempts</code> table.</p></div>
+    <script type="text/x-sql" class="answer">SELECT name FROM pragma_table_info('login_attempts');</script></div>
+  <div class="ex" data-id="schema-3"><div class="task"><span class="ex-badge">Exercise</span><p>Find every table that has a column called <code>email</code>. Return the table names.</p></div>
+    <p class="hint" hidden>Search the sql column of sqlite_master with LIKE '%email%' (for tables only).</p>
+    <script type="text/x-sql" class="answer">SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE '%email%';</script></div>
+</section>
+
+<!-- ============ 12 SQLI LAB ============ -->
+<section class="lesson" data-id="sqli-lab" data-num="12" data-group="Security" data-title="SQL injection lab">
+  <div class="eyebrow">Lesson 12 · Security</div>
+  <h1>SQL injection lab</h1>
+  <p class="lead">Two fake pages that build their SQL the wrong way. Everything runs in your browser on the fake shop database, so you can attack them freely and see the exact query each payload produces.</p>
+  <div class="callout danger">
+    <div class="callout-title">Legal and ethical rule</div>
+    <p>Only test SQL injection on systems you own or have <b>written permission</b> to test: this page, your own lab, CTFs, and practice platforms like the <a href="https://portswigger.net/web-security/sql-injection" target="_blank" rel="noopener">PortSwigger Web Security Academy</a>. Testing a real website without permission is a crime in most countries, even "just to check".</p>
+  </div>
+
+  <h2>What SQL injection is</h2>
+  <p>SQL injection happens when an app builds a query by gluing user input into SQL text. The database can't tell which part the developer wrote and which part you typed. If your input contains SQL syntax, it becomes part of the query. Three ingredients appear in almost every payload:</p>
+  <ol>
+    <li><b>Break out</b> of the string with a single quote <code>'</code> (or, if the value is a number with no quotes, you don't need one).</li>
+    <li><b>Add your own logic</b>: <code>OR 1=1</code>, <code>UNION SELECT ...</code>, a sub-condition.</li>
+    <li><b>Cut off the rest</b> of the developer's query with a comment: <code>--</code> (MySQL needs a space after it, so people write <code>-- -</code>), or <code>#</code> in MySQL.</li>
+  </ol>
+
+  <h2>Target 1: a login form</h2>
+  <p>The app runs this, with your input pasted in where the highlighted parts are:</p>
+  <div class="sim" id="simLogin">
+    <div class="sim-head"><b>shop.test / login</b>
+      <div class="mode" role="group" aria-label="Query building mode">
+        <button type="button" data-mode="vuln" class="on">Vulnerable code</button>
+        <button type="button" data-mode="safe">Parameterized</button>
+      </div>
+    </div>
+    <div class="sim-body">
+      <div class="field"><label for="loginUser">Username</label><input id="loginUser" autocomplete="off" spellcheck="false" value="alice"></div>
+      <div class="field"><label for="loginPass">Password</label><input id="loginPass" autocomplete="off" spellcheck="false" value="wrong-password"></div>
+      <div><button type="button" class="primary" id="loginBtn">Log in</button></div>
+      <div class="built" id="loginQuery"></div>
+      <div class="verdict neutral" id="loginVerdict">Press Log in to see what the database does.</div>
+    </div>
+  </div>
+  <p>Try these as the username (any password):</p>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Username input</th><th>Why it works</th></tr>
+    <tr><td><code>admin'--</code></td><td>The quote closes the username string, <code>--</code> comments out the password check. The query becomes "find user admin".</td></tr>
+    <tr><td><code>' OR 1=1--</code></td><td>The condition is always true, so every user comes back. The app logs you in as the first one, usually the admin.</td></tr>
+    <tr><td><code>' OR '1'='1</code></td><td>Same idea without a comment: the app's own closing quote completes <code>'1'='1'</code>. But AND binds tighter than OR, so look at what the password part does.</td></tr>
+    <tr><td><code>'</code></td><td>A lone quote breaks the syntax. A verbose error message is the first sign of an injection.</td></tr>
+  </table></div>
+  <p>Then switch to <b>Parameterized</b> and try the same inputs. They stop working. Lesson 13 explains why.</p>
+
+  <h2>Target 2: a product search (UNION attack)</h2>
+  <p>This page lists in-stock products of a category. Its query has two columns and extra code after your input:</p>
+  <div class="sim" id="simShop">
+    <div class="sim-head"><b>shop.test / products?category=</b><span class="kbd" style="font-size:0.75rem;color:var(--muted)">Shows rows and raw errors</span></div>
+    <div class="sim-body">
+      <div class="field"><label for="shopInput">Category</label><input id="shopInput" autocomplete="off" spellcheck="false" value="Networking"></div>
+      <div><button type="button" class="primary" id="shopBtn">Search</button></div>
+      <div class="built" id="shopQuery"></div>
+      <div class="out" id="shopOut"></div>
+    </div>
+  </div>
+
+  <h3>Missions</h3>
+  <p>They tick themselves when the lab sees you succeed. Try each before opening the hint.</p>
+  <ul class="missions" id="missions">
+    <li data-m="m1"><div class="m-top"><span class="tick">✓</span><div><b>Log in as admin without the password.</b></div></div>
+      <details><summary>Hint</summary>Username: <code>admin'--</code></details></li>
+    <li data-m="m2"><div class="m-top"><span class="tick">✓</span><div><b>Log in as bob without his password.</b> A login bypass you can aim.</div></div>
+      <details><summary>Hint</summary>Same trick with bob's name, or <code>' OR username='bob'--</code></details></li>
+    <li data-m="m3"><div class="m-top"><span class="tick">✓</span><div><b>Count the search query's columns</b> using <code>ORDER BY</code> until it errors.</div></div>
+      <details><summary>Hint</summary><code>Networking' ORDER BY 1--</code>, then <code>2</code>, then <code>3</code>. The error appears at 3, so there are 2 columns.</details></li>
+    <li data-m="m4"><div class="m-top"><span class="tick">✓</span><div><b>Show the SQLite version</b> in the product list.</div></div>
+      <details><summary>Hint</summary><code>' UNION SELECT sqlite_version(), NULL--</code></details></li>
+    <li data-m="m5"><div class="m-top"><span class="tick">✓</span><div><b>List every table name</b> through the search box.</div></div>
+      <details><summary>Hint</summary><code>' UNION SELECT name, type FROM sqlite_master--</code></details></li>
+    <li data-m="m6"><div class="m-top"><span class="tick">✓</span><div><b>Dump every username and password</b> from <code>users</code>.</div></div>
+      <details><summary>Hint</summary><code>' UNION SELECT username, password FROM users--</code>, or into one cell: <code>' UNION SELECT GROUP_CONCAT(username || ':' || password), NULL FROM users--</code></details></li>
+    <li data-m="m7"><div class="m-top"><span class="tick">✓</span><div><b>Blind boolean test:</b> prove with true/false only that admin's password starts with <code>S</code>. The page shows products for "true" and nothing for "false".</div></div>
+      <details><summary>Hint</summary><code>Networking' AND SUBSTR((SELECT password FROM users WHERE username='admin'),1,1)='S'--</code> shows products. Change <code>'S'</code> to <code>'T'</code> and they disappear.</details></li>
+  </ul>
+
+  <h2>The UNION attack, step by step</h2>
+  <p>This is the order a tester follows on a real, authorized target:</p>
+  <ol>
+    <li><b>Detect.</b> Send <code>'</code>. An error, or a changed page, means your input reaches SQL. Then confirm with a true and a false condition: <code>' AND 1=1--</code> vs <code>' AND 1=2--</code>.</li>
+    <li><b>Count columns.</b> <code>' ORDER BY 1--</code>, <code>2</code>, <code>3</code>... until error. Or <code>' UNION SELECT NULL--</code>, <code>NULL, NULL</code>... until no error.</li>
+    <li><b>Find a visible text column.</b> <code>' UNION SELECT 'abc', NULL--</code>. Where "abc" appears on the page is where your data will show.</li>
+    <li><b>Fingerprint.</b> Get the version (<code>@@version</code>, <code>version()</code>, <code>sqlite_version()</code>) to know the dialect.</li>
+    <li><b>Map.</b> Read table names, then column names, from <code>information_schema</code> or <code>sqlite_master</code>.</li>
+    <li><b>Extract.</b> Select the data you need. Use <code>GROUP_CONCAT</code> / <code>STRING_AGG</code> if only one row shows.</li>
+  </ol>
+
+  <h2>The main types of SQL injection</h2>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Type</th><th>How you see the result</th><th>Typical tool</th></tr>
+    <tr><td>In-band: UNION</td><td>Data appears right on the page</td><td><code>UNION SELECT</code></td></tr>
+    <tr><td>In-band: error-based</td><td>Data leaks inside an error message</td><td>functions that put a value into an error, such as MySQL <code>extractvalue()</code></td></tr>
+    <tr><td>Blind: boolean</td><td>Page looks different for true vs false</td><td><code>AND SUBSTR(...)='a'</code></td></tr>
+    <tr><td>Blind: time-based</td><td>Page is slow for true, fast for false</td><td>MySQL <code>SLEEP(5)</code>, PostgreSQL <code>pg_sleep(5)</code>, MSSQL <code>WAITFOR DELAY '0:0:5'</code></td></tr>
+    <tr><td>Out-of-band</td><td>Database sends data to a server you control (DNS/HTTP)</td><td>vendor-specific functions</td></tr>
+    <tr><td>Second-order</td><td>Input is stored safely, then used unsafely later</td><td>a username that attacks a later query</td></tr>
+  </table></div>
+  <p>Where injection hides: login forms, search boxes, URL parameters (<code>?id=5</code>), sort options (<code>?sort=price</code>), cookies, and HTTP headers such as <code>User-Agent</code> when the app logs them. Numeric parameters need no quote at all: <code>?id=5 OR 1=1</code>.</p>
+  <p>The tool <code>sqlmap</code> automates detection and extraction. Learn to do it by hand first, so you understand what it sends, and only point it at targets you're allowed to test.</p>
+
+  <h2>Practice next</h2>
+  <ul>
+    <li><a href="https://portswigger.net/web-security/sql-injection" target="_blank" rel="noopener">PortSwigger Web Security Academy: SQL injection</a>: free, well-explained lessons with real labs. The best next step after this page.</li>
+    <li><a href="https://portswigger.net/web-security/sql-injection/cheat-sheet" target="_blank" rel="noopener">PortSwigger SQL injection cheat sheet</a>: syntax for each database in one table.</li>
+    <li><a href="https://owasp.org/www-community/attacks/SQL_Injection" target="_blank" rel="noopener">OWASP: SQL Injection</a>: the standard description of the attack.</li>
+  </ul>
+</section>
+
+<!-- ============ 13 DEFENSE ============ -->
+<section class="lesson" data-id="defense" data-num="13" data-group="Security" data-title="Stopping SQL injection">
+  <div class="eyebrow">Lesson 13 · Security</div>
+  <h1>How SQL injection is stopped</h1>
+  <p class="lead">A pentester's report must say how to fix the problem, and interviewers ask about it. The fix is well known and simple.</p>
+
+  <h2>1. Parameterized queries (prepared statements)</h2>
+  <p>The app sends the query with placeholders (<code>?</code>) first. The database parses it and fixes its structure. Then the app sends the values separately. The values are only ever treated as data, so a quote in the input is just a quote character inside a username. It can't end the string because the string was never built from text.</p>
+  <span class="dialect">Python (sqlite3)</span>
+  <pre class="static"><code># WRONG: input glued into the SQL text
+cur.execute("SELECT * FROM users WHERE username = '" + username + "'")
+
+# RIGHT: placeholder + separate values
+cur.execute("SELECT * FROM users WHERE username = ? AND password_hash = ?",
+            (username, password_hash))</code></pre>
+  <span class="dialect">PHP (PDO)</span>
+  <pre class="static"><code>$stmt = $pdo-&gt;prepare('SELECT * FROM users WHERE username = :u');
+$stmt-&gt;execute(['u' =&gt; $username]);</code></pre>
+  <span class="dialect">Node.js (mysql2)</span>
+  <pre class="static"><code>const [rows] = await db.execute('SELECT * FROM users WHERE username = ?', [username]);</code></pre>
+  <p>Go back to the login lab in Lesson 12, switch to <b>Parameterized</b>, and try <code>admin'--</code> again. The database now looks for a user literally named <code>admin'--</code>, finds none, and the attack fails.</p>
+
+  <h2>2. Allow-lists for things you can't parameterize</h2>
+  <p>Placeholders work for values, not for table names, column names or <code>ASC</code>/<code>DESC</code>. A sort option like <code>?sort=price</code> must be checked against a fixed list of allowed column names in code. Never pass it through.</p>
+
+  <h2>3. Defense in depth</h2>
+  <ul>
+    <li><b>Least privilege.</b> The app's database account should only have the rights it needs. A read-only page shouldn't be able to <code>DROP</code> tables or read the password table.</li>
+    <li><b>Hide error details.</b> Show users a generic error; log the details. Verbose errors made Target 2 much easier.</li>
+    <li><b>Hash passwords</b> with a slow algorithm (bcrypt, scrypt, Argon2). Then a dumped table doesn't hand over plain-text passwords.</li>
+    <li><b>Validate input</b> (an ID must be a number). It helps, but it doesn't replace parameterized queries.</li>
+    <li><b>A WAF</b> (web application firewall) blocks common payloads. It's an extra layer, and attackers can often get around it, so it is never the fix.</li>
+    <li><b>ORMs</b> (libraries that write SQL for you) are safe by default, but their "raw query" functions bring the problem back.</li>
+    <li><b>Monitor.</b> Many <code>'</code>, <code>UNION</code> or <code>SLEEP</code> strings in web logs, or a burst of SQL errors, are signs of an attack.</li>
+  </ul>
+  <div class="callout">
+    <div class="callout-title">What doesn't work</div>
+    <p>Removing quotes, blocking words like <code>SELECT</code>, or "escaping" by hand. Attackers use numeric parameters (no quotes needed), mixed case (<code>SeLeCt</code>), comments inside keywords (<code>UN/**/ION</code>, which works in MySQL), and <code>char()</code> to build strings. Parameterized queries make all of that irrelevant.</p>
+  </div>
+  <p>Read more: <a href="https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener">OWASP SQL Injection Prevention Cheat Sheet</a>.</p>
+</section>
+
+<!-- ============ 14 CHALLENGES ============ -->
+<section class="lesson" data-id="challenges" data-num="14" data-group="Practice" data-title="Final challenges">
+  <div class="eyebrow">Lesson 14 · Practice</div>
+  <h1>Final challenges</h1>
+  <p class="lead">Each one mixes several lessons. If you can solve these without the hints, you can write real queries on your own.</p>
+
+  <div class="ex" data-id="ch-1" data-ordered="1"><div class="task"><span class="ex-badge">Challenge 1</span><p>Show the first names of the 2 customers who spent the most (quantity × price, cancelled orders excluded), with their totals, biggest first.</p></div>
+    <p class="hint" hidden>Join orders, products and customers. WHERE status &lt;&gt; 'cancelled'. GROUP BY customer. ORDER BY the sum DESC. LIMIT 2.</p>
+    <script type="text/x-sql" class="answer">SELECT c.first_name, SUM(o.quantity * p.price) AS total FROM orders o JOIN products p ON p.id = o.product_id JOIN customers c ON c.id = o.customer_id WHERE o.status <> 'cancelled' GROUP BY c.id ORDER BY total DESC LIMIT 2;</script></div>
+  <div class="ex" data-id="ch-2"><div class="task"><span class="ex-badge">Challenge 2</span><p>For each product category, show how many orders included a product from it.</p></div>
+    <script type="text/x-sql" class="answer">SELECT p.category, COUNT(o.id) FROM products p JOIN orders o ON o.product_id = p.id GROUP BY p.category;</script></div>
+  <div class="ex" data-id="ch-3" data-ordered="1"><div class="task"><span class="ex-badge">Challenge 3</span><p>Show the number of orders per month as <code>month, orders</code>, where month is like <code>01</code>, sorted by month.</p></div>
+    <p class="hint" hidden>strftime('%m', order_date)</p>
+    <script type="text/x-sql" class="answer">SELECT strftime('%m', order_date) AS month, COUNT(*) FROM orders GROUP BY month ORDER BY month;</script></div>
+  <div class="ex" data-id="ch-4"><div class="task"><span class="ex-badge">Challenge 4</span><p>Security: which usernames appear in <code>login_attempts</code> but don't exist in <code>users</code>? (An attacker guessing account names.)</p></div>
+    <script type="text/x-sql" class="answer">SELECT DISTINCT username FROM login_attempts WHERE username NOT IN (SELECT username FROM users);</script></div>
+  <div class="ex" data-id="ch-5"><div class="task"><span class="ex-badge">Challenge 5</span><p>Show the first name of every employee who earns more than their own manager, with both salaries.</p></div>
+    <p class="hint" hidden>Self join employees e to employees m ON e.manager_id = m.id, WHERE e.salary &gt; m.salary.</p>
+    <script type="text/x-sql" class="answer">SELECT e.first_name, e.salary, m.salary FROM employees e JOIN employees m ON e.manager_id = m.id WHERE e.salary > m.salary;</script></div>
+  <div class="ex" data-id="ch-6" data-ordered="1"><div class="task"><span class="ex-badge">Challenge 6</span><p>Show the name of the department with the highest average salary, and that average.</p></div>
+    <script type="text/x-sql" class="answer">SELECT d.name, AVG(e.salary) AS avg_salary FROM employees e JOIN departments d ON d.id = e.department_id GROUP BY d.id ORDER BY avg_salary DESC LIMIT 1;</script></div>
+  <div class="ex" data-id="ch-7"><div class="task"><span class="ex-badge">Challenge 7</span><p>Show the first names of customers who ordered products from more than one category.</p></div>
+    <p class="hint" hidden>COUNT(DISTINCT p.category) in a HAVING.</p>
+    <script type="text/x-sql" class="answer">SELECT c.first_name FROM customers c JOIN orders o ON o.customer_id = c.id JOIN products p ON p.id = o.product_id GROUP BY c.id HAVING COUNT(DISTINCT p.category) > 1;</script></div>
+  <div class="ex" data-id="ch-8"><div class="task"><span class="ex-badge">Challenge 8</span><p>Security: for each username, show the time of its last <b>successful</b> login.</p></div>
+    <script type="text/x-sql" class="answer">SELECT username, MAX(attempt_time) FROM login_attempts WHERE success = 1 GROUP BY username;</script></div>
+  <div class="ex" data-id="ch-9"><div class="task"><span class="ex-badge">Challenge 9</span><p>Security: find the account that was brute-forced. Show username and IP where there was a successful login from an IP that also had more than 3 failed attempts.</p></div>
+    <p class="hint" hidden>WHERE success = 1 AND ip IN (a subquery that groups failed attempts by ip with HAVING COUNT(*) &gt; 3).</p>
+    <script type="text/x-sql" class="answer">SELECT username, ip FROM login_attempts WHERE success = 1 AND ip IN (SELECT ip FROM login_attempts WHERE success = 0 GROUP BY ip HAVING COUNT(*) > 3);</script></div>
+  <div class="ex" data-id="ch-10"><div class="task"><span class="ex-badge">Challenge 10</span><p>Injection thinking: write the query that the shop search (Lesson 12) would run if the category input were <code>' UNION SELECT username, password FROM users WHERE role = 'admin'--</code>. Run it to prove it returns admin's password.</p></div>
+    <p class="hint" hidden>Start from SELECT name, price FROM products WHERE category = '' ... and paste the input in.</p>
+    <script type="text/x-sql" class="answer">SELECT name, price FROM products WHERE category = '' UNION SELECT username, password FROM users WHERE role = 'admin'--' AND stock > 0</script></div>
+
+  <h2>Where to go from here</h2>
+  <ul>
+    <li><a href="https://sqlbolt.com/" target="_blank" rel="noopener">SQLBolt</a> and <a href="https://sqlzoo.net/" target="_blank" rel="noopener">SQLZoo</a>: more free interactive exercises if you want extra reps.</li>
+    <li>Window functions (<code>ROW_NUMBER() OVER (...)</code>, running totals) are the next topic after this course.</li>
+    <li>Install MySQL or PostgreSQL in your home lab, and practice the dialect differences from the cheat sheet.</li>
+    <li>Then the <a href="https://portswigger.net/web-security/sql-injection" target="_blank" rel="noopener">PortSwigger SQL injection labs</a>.</li>
+  </ul>
+</section>
+
+<!-- ============ 15 CHEAT SHEET ============ -->
+<section class="lesson" data-id="cheatsheet" data-num="15" data-group="Reference" data-title="Cheat sheet">
+  <div class="eyebrow">Lesson 15 · Reference</div>
+  <h1>SQL cheat sheet</h1>
+  <p class="lead">Everything from the course on one page. Come back here when you forget a keyword.</p>
+
+  <div class="cheat-grid">
+    <div>
+      <h3>Full SELECT, in writing order</h3>
+      <pre class="static"><code>SELECT DISTINCT col, AGG(col) AS alias
+FROM table t
+  JOIN other o ON o.t_id = t.id
+WHERE condition
+GROUP BY col
+HAVING AGG(col) &gt; x
+ORDER BY col DESC
+LIMIT n OFFSET m;</code></pre>
+      <p>Run order: FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT.</p>
+    </div>
+    <div>
+      <h3>Changing data</h3>
+      <pre class="static"><code>INSERT INTO t (a, b) VALUES (1, 'x');
+UPDATE t SET a = 2 WHERE id = 5;
+DELETE FROM t WHERE id = 5;
+CREATE TABLE t (id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE);
+ALTER TABLE t ADD COLUMN c TEXT;
+DROP TABLE IF EXISTS t;
+BEGIN; ... COMMIT;   -- or ROLLBACK;</code></pre>
+    </div>
+  </div>
+
+  <h3>Operators</h3>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Operator</th><th>Meaning</th></tr>
+    <tr><td><code>=  !=  &lt;&gt;  &lt;  &gt;  &lt;=  &gt;=</code></td><td>compare</td></tr>
+    <tr><td><code>AND  OR  NOT</code></td><td>logic. Precedence: NOT, then AND, then OR</td></tr>
+    <tr><td><code>BETWEEN a AND b</code></td><td>range, inclusive</td></tr>
+    <tr><td><code>IN (...)</code> / <code>NOT IN (...)</code></td><td>in a list or subquery (NOT IN breaks with NULLs)</td></tr>
+    <tr><td><code>IS NULL</code> / <code>IS NOT NULL</code></td><td>missing value test (never <code>= NULL</code>)</td></tr>
+    <tr><td><code>EXISTS (subquery)</code></td><td>subquery returns at least one row</td></tr>
+    <tr><td><code>+ - * / %</code></td><td>math (% is remainder)</td></tr>
+    <tr><td><code>||</code></td><td>join text (SQLite, PostgreSQL, Oracle)</td></tr>
+  </table></div>
+
+  <h3>Wildcards</h3>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Symbol</th><th>Where</th><th>Means</th></tr>
+    <tr><td><code>*</code></td><td>SELECT, COUNT</td><td>all columns / all rows</td></tr>
+    <tr><td><code>%</code></td><td>LIKE</td><td>zero or more characters</td></tr>
+    <tr><td><code>_</code></td><td>LIKE</td><td>exactly one character</td></tr>
+    <tr><td><code>[abc] [a-z] [^a]</code></td><td>LIKE in MSSQL; GLOB in SQLite</td><td>one character from / not from a set</td></tr>
+    <tr><td><code>* ?</code></td><td>GLOB (SQLite), LIKE in MS Access</td><td>many characters / one character</td></tr>
+    <tr><td><code>ESCAPE '\'</code></td><td>LIKE</td><td>makes <code>\%</code> a literal percent sign</td></tr>
+    <tr><td><code>REGEXP</code>, <code>~</code></td><td>MySQL, PostgreSQL</td><td>regular expressions</td></tr>
+  </table></div>
+
+  <h3>Functions</h3>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Group</th><th>Functions</th></tr>
+    <tr><td>Aggregate</td><td><code>COUNT(*)</code> <code>COUNT(DISTINCT x)</code> <code>SUM</code> <code>AVG</code> <code>MIN</code> <code>MAX</code> <code>GROUP_CONCAT(x, sep)</code></td></tr>
+    <tr><td>Text</td><td><code>UPPER</code> <code>LOWER</code> <code>LENGTH</code> <code>SUBSTR(s, start, len)</code> <code>TRIM</code> <code>REPLACE</code> <code>INSTR</code></td></tr>
+    <tr><td>Numbers</td><td><code>ROUND(x, d)</code> <code>ABS</code> <code>CAST(x AS INTEGER)</code></td></tr>
+    <tr><td>Dates (SQLite)</td><td><code>date('now')</code> <code>strftime('%Y-%m', d)</code> <code>date(d, '+7 days')</code> <code>julianday(d)</code></td></tr>
+    <tr><td>NULL</td><td><code>COALESCE(a, b)</code> <code>IFNULL(a, b)</code> <code>NULLIF(a, b)</code></td></tr>
+    <tr><td>Logic</td><td><code>CASE WHEN c THEN x ELSE y END</code></td></tr>
+    <tr><td>Characters</td><td><code>unicode('A')</code> <code>char(65)</code> <code>hex('A')</code></td></tr>
+  </table></div>
+
+  <h3>Dialect differences</h3>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Task</th><th>MySQL</th><th>PostgreSQL</th><th>MSSQL</th><th>Oracle</th><th>SQLite</th></tr>
+    <tr><td>Comment</td><td><code>-- </code> (space!) <code>#</code> <code>/* */</code></td><td><code>--</code> <code>/* */</code></td><td><code>--</code> <code>/* */</code></td><td><code>--</code> <code>/* */</code></td><td><code>--</code> <code>/* */</code></td></tr>
+    <tr><td>Join text</td><td><code>CONCAT(a,b)</code></td><td><code>a||b</code></td><td><code>a+b</code></td><td><code>a||b</code></td><td><code>a||b</code></td></tr>
+    <tr><td>Substring</td><td><code>SUBSTRING(s,1,1)</code></td><td><code>SUBSTRING(s,1,1)</code></td><td><code>SUBSTRING(s,1,1)</code></td><td><code>SUBSTR(s,1,1)</code></td><td><code>SUBSTR(s,1,1)</code></td></tr>
+    <tr><td>Length</td><td><code>LENGTH</code></td><td><code>LENGTH</code></td><td><code>LEN</code></td><td><code>LENGTH</code></td><td><code>LENGTH</code></td></tr>
+    <tr><td>First n rows</td><td><code>LIMIT n</code></td><td><code>LIMIT n</code></td><td><code>SELECT TOP n</code></td><td><code>FETCH FIRST n ROWS ONLY</code></td><td><code>LIMIT n</code></td></tr>
+    <tr><td>Version</td><td><code>@@version</code></td><td><code>version()</code></td><td><code>@@version</code></td><td><code>v$version</code></td><td><code>sqlite_version()</code></td></tr>
+    <tr><td>List tables</td><td><code>information_schema.tables</code></td><td><code>information_schema.tables</code></td><td><code>information_schema.tables</code></td><td><code>all_tables</code></td><td><code>sqlite_master</code></td></tr>
+    <tr><td>List columns</td><td><code>information_schema.columns</code></td><td><code>information_schema.columns</code></td><td><code>information_schema.columns</code></td><td><code>all_tab_columns</code></td><td><code>pragma_table_info('t')</code></td></tr>
+    <tr><td>Rows into one string</td><td><code>GROUP_CONCAT</code></td><td><code>STRING_AGG</code></td><td><code>STRING_AGG</code></td><td><code>LISTAGG</code></td><td><code>GROUP_CONCAT</code></td></tr>
+    <tr><td>Delay (time-based)</td><td><code>SLEEP(5)</code></td><td><code>pg_sleep(5)</code></td><td><code>WAITFOR DELAY '0:0:5'</code></td><td><code>dbms_pipe.receive_message('a',5)</code></td><td>none built in</td></tr>
+    <tr><td>Quote a name</td><td><code>`name`</code></td><td><code>"name"</code></td><td><code>[name]</code></td><td><code>"name"</code></td><td><code>"name"</code></td></tr>
+    <tr><td>SELECT with no table</td><td>yes</td><td>yes</td><td>yes</td><td><code>FROM dual</code></td><td>yes</td></tr>
+  </table></div>
+
+  <h3>SQL injection quick reference (authorized testing only)</h3>
+  <div class="table-wrap"><table class="ref">
+    <tr><th>Goal</th><th>Payload pattern</th></tr>
+    <tr><td>Detect</td><td><code>'</code> &nbsp; <code>"</code> &nbsp; <code>' AND 1=1--</code> vs <code>' AND 1=2--</code></td></tr>
+    <tr><td>Login bypass</td><td><code>admin'--</code> &nbsp; <code>' OR 1=1--</code></td></tr>
+    <tr><td>Column count</td><td><code>' ORDER BY 3--</code> &nbsp; <code>' UNION SELECT NULL,NULL,NULL--</code></td></tr>
+    <tr><td>Find text column</td><td><code>' UNION SELECT 'abc',NULL--</code></td></tr>
+    <tr><td>Version</td><td><code>' UNION SELECT @@version,NULL--</code> (MySQL / MSSQL)</td></tr>
+    <tr><td>Tables</td><td><code>' UNION SELECT table_name,NULL FROM information_schema.tables--</code></td></tr>
+    <tr><td>Columns</td><td><code>' UNION SELECT column_name,NULL FROM information_schema.columns WHERE table_name='users'--</code></td></tr>
+    <tr><td>Dump</td><td><code>' UNION SELECT username,password FROM users--</code></td></tr>
+    <tr><td>Blind boolean</td><td><code>' AND SUBSTRING((SELECT password FROM users LIMIT 1),1,1)='a'--</code></td></tr>
+    <tr><td>Blind time (MySQL)</td><td><code>' AND IF(1=1,SLEEP(5),0)--</code></td></tr>
+  </table></div>
+  <p>MySQL needs a space after <code>--</code>. Payloads in URLs need URL encoding: space is <code>%20</code> or <code>+</code>, <code>'</code> is <code>%27</code>, <code>#</code> is <code>%23</code>.</p>
+</section>
+
+<!-- ============ 16 PLAYGROUND ============ -->
+<section class="lesson" data-id="playground" data-num="16" data-group="Reference" data-title="Playground">
+  <div class="eyebrow">Playground</div>
+  <h1>Free practice</h1>
+  <p class="lead">Write anything. This editor uses the same shared database as the lesson examples, so changes you make here stay until you reset.</p>
+  <div class="play">
+    <textarea id="playEditor" spellcheck="false" aria-label="SQL editor">-- Ctrl+Enter runs the query
+SELECT c.country, COUNT(o.id) AS orders
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id
+GROUP BY c.country
+ORDER BY orders DESC;</textarea>
+    <div class="bar"><button type="button" class="primary" id="playRun">Run</button><button type="button" class="reset-db">Reset database</button><span class="spacer"></span><span class="kbd">Ctrl + Enter</span></div>
+    <div class="out" id="playOut"></div>
+  </div>
+  <p>Quick inserts:</p>
+  <div class="quick" id="quick">
+    <button type="button" data-q="SELECT name, sql FROM sqlite_master WHERE type = 'table';">all tables</button>
+    <button type="button" data-q="SELECT * FROM users;">users</button>
+    <button type="button" data-q="SELECT * FROM customers;">customers</button>
+    <button type="button" data-q="SELECT * FROM products;">products</button>
+    <button type="button" data-q="SELECT * FROM orders;">orders</button>
+    <button type="button" data-q="SELECT * FROM employees;">employees</button>
+    <button type="button" data-q="SELECT * FROM departments;">departments</button>
+    <button type="button" data-q="SELECT * FROM login_attempts;">login_attempts</button>
+  </div>
+  <footer class="small">Engine: SQLite compiled to JavaScript (sql.js). Your exercise progress is stored only in this browser.</footer>
+</section>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-asm.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var SEED = [
+    "CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, password TEXT NOT NULL, email TEXT, role TEXT NOT NULL DEFAULT 'user', is_active INTEGER NOT NULL DEFAULT 1, created_at TEXT);",
+    "INSERT INTO users VALUES (1,'admin','Sup3rS3cret!','admin@shop.test','admin',1,'2023-01-10'),(2,'alice','alice123','alice@shop.test','user',1,'2024-02-14'),(3,'bob','Winter2024','bob@shop.test','user',1,'2024-03-01'),(4,'carol','P@ssw0rd','carol@shop.test','editor',1,'2024-05-20'),(5,'dave','qwerty','dave@shop.test','user',0,'2024-07-07'),(6,'eve','letmein','eve@shop.test','user',1,'2025-01-02'),(7,'support','Helpdesk#1','support@shop.test','support',1,'2025-04-11'),(8,'test','test',NULL,'user',0,'2025-09-30');",
+    "CREATE TABLE customers (id INTEGER PRIMARY KEY, first_name TEXT NOT NULL, last_name TEXT NOT NULL, email TEXT, city TEXT, country TEXT);",
+    "INSERT INTO customers VALUES (1,'Noam','Levi','noam@mail.test','Tel Aviv','Israel'),(2,'Emma','Johnson','emma@mail.test','London','UK'),(3,'Liam','Smith','liam@mail.test','New York','USA'),(4,'Yael','Cohen','yael@mail.test','Haifa','Israel'),(5,'Mia','Brown',NULL,'Berlin','Germany'),(6,'Ethan','Davis','ethan@mail.test','Austin','USA'),(7,'Sofia','Rossi','sofia@mail.test','Rome','Italy'),(8,'Daniel','Mor','daniel@mail.test','Tel Aviv','Israel');",
+    "CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, price REAL NOT NULL, stock INTEGER);",
+    "INSERT INTO products VALUES (1,'USB-C Cable','Accessories',9.99,120),(2,'Wireless Mouse','Accessories',24.5,60),(3,'Mechanical Keyboard','Accessories',89.0,25),(4,'27 inch Monitor','Displays',249.0,10),(5,'Laptop Stand','Accessories',35.0,0),(6,'Raspberry Pi 5','Boards',80.0,15),(7,'Wi-Fi Adapter','Networking',19.9,40),(8,'Network Switch 8-port','Networking',45.0,12),(9,'Ethernet Cable 5m','Networking',7.5,200),(10,'Webcam HD','Accessories',39.9,30),(11,'Portable SSD 1TB','Storage',99.0,18),(12,'microSD 64GB','Storage',12.0,NULL),(13,'Mega 50% Off Bundle','Bundles',59.0,5);",
+    "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id), product_id INTEGER NOT NULL REFERENCES products(id), quantity INTEGER NOT NULL, order_date TEXT NOT NULL, status TEXT NOT NULL);",
+    "INSERT INTO orders VALUES (1,1,2,1,'2026-01-05','delivered'),(2,1,9,3,'2026-01-05','delivered'),(3,2,3,1,'2026-02-11','shipped'),(4,3,6,2,'2026-02-20','delivered'),(5,4,1,4,'2026-03-02','cancelled'),(6,2,11,1,'2026-03-15','delivered'),(7,5,7,2,'2026-04-01','pending'),(8,6,4,1,'2026-04-18','shipped'),(9,3,1,2,'2026-05-09','delivered'),(10,7,8,1,'2026-05-22','pending'),(11,4,6,1,'2026-06-30','delivered'),(12,1,13,1,'2026-07-04','pending');",
+    "CREATE TABLE departments (id INTEGER PRIMARY KEY, name TEXT NOT NULL, location TEXT);",
+    "INSERT INTO departments VALUES (1,'IT','Tel Aviv'),(2,'Sales','Haifa'),(3,'HR','Tel Aviv'),(4,'Security','Remote'),(5,'Marketing',NULL);",
+    "CREATE TABLE employees (id INTEGER PRIMARY KEY, first_name TEXT NOT NULL, last_name TEXT NOT NULL, department_id INTEGER REFERENCES departments(id), manager_id INTEGER REFERENCES employees(id), salary INTEGER NOT NULL, hire_date TEXT NOT NULL);",
+    "INSERT INTO employees VALUES (1,'Dana','Levi',1,NULL,21000,'2018-03-01'),(2,'Omer','Cohen',1,1,14500,'2020-06-15'),(3,'Sarah','Miller',2,NULL,19000,'2017-11-20'),(4,'James','Carter',2,3,11000,'2021-02-01'),(5,'Maya','Friedman',2,3,11500,'2022-09-12'),(6,'Lucas','Silva',3,NULL,16000,'2019-01-07'),(7,'Priya','Nair',4,2,18500,'2021-07-19'),(8,'Tom','Becker',4,7,13000,'2023-04-03'),(9,'Ana','Costa',1,2,9500,'2024-01-15'),(10,'Noah','Kim',NULL,1,8000,'2024-08-01');",
+    "CREATE TABLE login_attempts (id INTEGER PRIMARY KEY, username TEXT NOT NULL, ip TEXT NOT NULL, success INTEGER NOT NULL, attempt_time TEXT NOT NULL);",
+    "INSERT INTO login_attempts VALUES (1,'alice','192.168.1.20',1,'2026-11-20 08:01:12'),(2,'admin','10.0.0.66',0,'2026-11-20 09:15:01'),(3,'admin','10.0.0.66',0,'2026-11-20 09:15:03'),(4,'admin','10.0.0.66',0,'2026-11-20 09:15:05'),(5,'admin','10.0.0.66',0,'2026-11-20 09:15:07'),(6,'admin','10.0.0.66',0,'2026-11-20 09:15:09'),(7,'root','10.0.0.66',0,'2026-11-20 09:15:12'),(8,'admin','10.0.0.66',1,'2026-11-20 09:16:30'),(9,'bob','192.168.1.31',0,'2026-11-20 10:02:44'),(10,'bob','192.168.1.31',1,'2026-11-20 10:02:58'),(11,'carol','172.16.0.5',1,'2026-11-20 11:30:00'),(12,'eve','203.0.113.9',0,'2026-11-21 02:10:00'),(13,'eve','203.0.113.9',0,'2026-11-21 02:10:05'),(14,'eve','203.0.113.9',0,'2026-11-21 02:10:10'),(15,'administrator','203.0.113.9',0,'2026-11-21 02:10:15'),(16,'support','192.168.1.40',1,'2026-11-21 08:00:00');"
+  ].join('\n');
+
+  var SQL = null, db = null;
+  var STORE_KEY = 'sql-from-zero-progress-v1';
+  var progress = {};
+  try { progress = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { progress = {}; }
+  function saveProgress() { try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) {} }
+
+  function freshDb() { var d = new SQL.Database(); d.run(SEED); return d; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  // ---------- rendering results ----------
+  function renderResults(target, res, changed, extraNote) {
+    var html = '';
+    if (!res.length) {
+      html = '<div class="msg ok">Done. ' + (changed ? changed + ' row' + (changed === 1 ? '' : 's') + ' changed.' : 'No rows returned.') + '</div>';
+    } else {
+      res.forEach(function (r) {
+        html += '<div class="res-wrap"><table class="res"><thead><tr>' +
+          r.columns.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>';
+        r.values.forEach(function (row) {
+          html += '<tr>' + row.map(function (v) {
+            if (v === null) return '<td class="null">NULL</td>';
+            if (v instanceof Uint8Array) return '<td class="null">[blob]</td>';
+            var isNum = typeof v === 'number';
+            if (isNum && !Number.isInteger(v)) v = Math.round(v * 10000) / 10000;
+            return '<td' + (isNum ? ' class="num"' : '') + '>' + esc(v) + '</td>';
+          }).join('') + '</tr>';
+        });
+        html += '</tbody></table></div><div class="rowcount">' + r.values.length + ' row' + (r.values.length === 1 ? '' : 's') + '</div>';
+      });
+    }
+    if (extraNote) html = extraNote + html;
+    target.innerHTML = html;
+  }
+  function renderError(target, err) {
+    target.innerHTML = '<div class="msg err">Error: ' + esc(err.message || err) + '</div>';
+  }
+  function runOn(d, sql, target) {
+    try {
+      var res = d.exec(sql);
+      renderResults(target, res, d.getRowsModified());
+      return { ok: true, res: res };
+    } catch (e) { renderError(target, e); return { ok: false, err: e }; }
+  }
+
+  // ---------- editors ----------
+  function wireTextarea(ta, onRun) {
+    function fit() { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 4, 520) + 'px'; }
+    ta.addEventListener('input', fit);
+    ta.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); onRun(); }
+      else if (e.key === 'Tab' && !e.shiftKey) {
+        e.preventDefault();
+        var s = ta.selectionStart, en = ta.selectionEnd;
+        ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(en);
+        ta.selectionStart = ta.selectionEnd = s + 2; fit();
+      }
+    });
+    ta._fit = fit;
+    setTimeout(fit, 0);
+    return fit;
+  }
+
+  var runButtons = [];
+  var counter = 0;
+  function buildDemo(script) {
+    var code = script.textContent.replace(/^\n+|\s+$/g, '');
+    var box = document.createElement('div'); box.className = 'runner';
+    var ta = document.createElement('textarea'); ta.spellcheck = false; ta.value = code; ta.id = 'demo-' + (++counter);
+    ta.setAttribute('aria-label', 'SQL example');
+    var bar = document.createElement('div'); bar.className = 'bar';
+    var run = document.createElement('button'); run.type = 'button'; run.className = 'primary'; run.textContent = 'Run'; run.disabled = !SQL;
+    var reset = document.createElement('button'); reset.type = 'button'; reset.textContent = 'Restore example';
+    var sp = document.createElement('span'); sp.className = 'spacer';
+    var k = document.createElement('span'); k.className = 'kbd'; k.textContent = 'Ctrl + Enter';
+    bar.append(run, reset, sp, k);
+    var out = document.createElement('div'); out.className = 'out';
+    box.append(ta, bar, out);
+    script.replaceWith(box);
+    function go() { if (!SQL) return; runOn(db, ta.value, out); }
+    var fit = wireTextarea(ta, go);
+    run.addEventListener('click', go);
+    reset.addEventListener('click', function () { ta.value = code; fit(); out.innerHTML = ''; });
+    runButtons.push(run);
+  }
+
+  function normRows(r, ordered) {
+    if (!r) return null;
+    var rows = r.values.map(function (row) {
+      return JSON.stringify(row.map(function (v) { return typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v; }));
+    });
+    if (!ordered) rows.sort();
+    return { cols: r.columns.length, rows: rows };
+  }
+  function evaluate(sql, checkSql) {
+    var d = freshDb();
+    try {
+      var res = d.exec(sql);
+      var changed = d.getRowsModified();
+      var shown = res;
+      if (checkSql) shown = d.exec(checkSql);
+      return { ok: true, res: res, changed: changed, final: shown.length ? shown[shown.length - 1] : null };
+    } catch (e) { return { ok: false, err: e }; }
+    finally { d.close(); }
+  }
+
+  function buildExercise(ex) {
+    var id = ex.dataset.id;
+    var ordered = ex.dataset.ordered === '1';
+    var answerEl = ex.querySelector('script.answer');
+    var checkEl = ex.querySelector('script.check');
+    var answer = answerEl.textContent.trim();
+    var check = checkEl ? checkEl.textContent.trim() : null;
+    answerEl.remove(); if (checkEl) checkEl.remove();
+    var hint = ex.querySelector('.hint');
+
+    var ta = document.createElement('textarea'); ta.spellcheck = false; ta.id = 'ex-' + id; ta.placeholder = '-- write your query here';
+    ta.setAttribute('aria-label', 'Your answer');
+    try { var draft = localStorage.getItem('sql-from-zero-draft-' + id); if (draft) ta.value = draft; } catch (e) {}
+    var bar = document.createElement('div'); bar.className = 'bar';
+    function mk(label, cls) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; return b; }
+    var runB = mk('Run'), checkB = mk('Check', 'primary'), hintB = hint ? mk('Hint') : null, ansB = mk('Show answer');
+    runB.disabled = checkB.disabled = !SQL;
+    bar.append(checkB, runB); if (hintB) bar.append(hintB); bar.append(ansB);
+    var out = document.createElement('div'); out.className = 'out';
+    var ansBox = document.createElement('div'); ansBox.className = 'answer-box'; ansBox.hidden = true;
+    ansBox.innerHTML = 'One correct answer:<pre class="static"><code>' + esc(answer) + '</code></pre>';
+    var useB = mk('Copy into editor'); ansBox.append(useB);
+    ex.append(ta, bar, out);
+    if (hint) ex.append(hint);
+    ex.append(ansBox);
+
+    function markSolved(on) {
+      ex.classList.toggle('solved', on);
+      ex.querySelector('.ex-badge').textContent = on ? 'Solved ✓' : (ex.querySelector('.ex-badge').dataset.label);
+    }
+    var badge = ex.querySelector('.ex-badge'); badge.dataset.label = badge.textContent;
+    if (progress[id]) markSolved(true);
+
+    ta.addEventListener('input', function () { try { localStorage.setItem('sql-from-zero-draft-' + id, ta.value); } catch (e) {} });
+    function doRun() {
+      if (!SQL || !ta.value.trim()) return;
+      var r = evaluate(ta.value, check);
+      if (!r.ok) return renderError(out, r.err);
+      if (check) renderResults(out, r.final ? [r.final] : [], r.changed, '<div class="msg info">Ran on a fresh copy. Check query result:</div>');
+      else renderResults(out, r.res, r.changed);
+    }
+    function doCheck() {
+      if (!SQL) return;
+      if (!ta.value.trim()) { out.innerHTML = '<div class="msg info">Write a query first.</div>'; return; }
+      var mine = evaluate(ta.value, check), want = evaluate(answer, check);
+      if (!mine.ok) return renderError(out, mine.err);
+      var a = normRows(mine.final, ordered), b = normRows(want.final, ordered);
+      var pass = a && b && a.cols === b.cols && a.rows.length === b.rows.length && a.rows.every(function (x, i) { return x === b.rows[i]; });
+      var note;
+      if (pass) {
+        note = '<div class="msg ok">Correct! Your result matches.</div>';
+        progress[id] = true; saveProgress(); markSolved(true); updateNav();
+      } else {
+        var why = 'Not quite.';
+        if (!a) why += ' Your query returned no result table.';
+        else if (b && a.cols !== b.cols) why += ' Expected ' + b.cols + ' column' + (b.cols === 1 ? '' : 's') + ', you returned ' + a.cols + '.';
+        else if (b && a.rows.length !== b.rows.length) why += ' Expected ' + b.rows.length + ' row' + (b.rows.length === 1 ? '' : 's') + ', you returned ' + a.rows.length + '.';
+        else why += ' Same size, but some values are different' + (ordered ? ' (or the order is wrong; this one checks order).' : '.');
+        note = '<div class="msg err">' + why + '</div>';
+      }
+      renderResults(out, mine.final ? [mine.final] : [], mine.changed, note);
+    }
+    wireTextarea(ta, doCheck);
+    runB.addEventListener('click', doRun);
+    checkB.addEventListener('click', doCheck);
+    if (hintB) hintB.addEventListener('click', function () { hint.hidden = !hint.hidden; });
+    ansB.addEventListener('click', function () { ansBox.hidden = !ansBox.hidden; ansB.textContent = ansBox.hidden ? 'Show answer' : 'Hide answer'; });
+    useB.addEventListener('click', function () { ta.value = answer; ta.dispatchEvent(new Event('input')); });
+    runButtons.push(runB, checkB);
+  }
+
+  // ---------- navigation ----------
+  var lessons = Array.prototype.slice.call(document.querySelectorAll('section.lesson'));
+  var nav = document.getElementById('nav');
+  var select = document.getElementById('lessonSelect');
+  function lessonExIds(sec) { return Array.prototype.map.call(sec.querySelectorAll('.ex'), function (e) { return e.dataset.id; }); }
+  function buildNav() {
+    var lastGroup = null, html = '', opts = '';
+    lessons.forEach(function (sec) {
+      var g = sec.dataset.group;
+      if (g !== lastGroup) { html += '<div class="nav-group">' + esc(g) + '</div>'; lastGroup = g; }
+      html += '<a href="#' + sec.dataset.id + '" data-id="' + sec.dataset.id + '"><span class="num">' + sec.dataset.num + '</span><span class="label">' + esc(sec.dataset.title) + '</span><span class="prog"></span></a>';
+      opts += '<option value="' + sec.dataset.id + '">' + sec.dataset.num + ' · ' + esc(sec.dataset.title) + '</option>';
+    });
+    nav.innerHTML = html; select.innerHTML = opts;
+    select.addEventListener('change', function () { location.hash = select.value; });
+  }
+  function updateNav() {
+    lessons.forEach(function (sec) {
+      var ids = lessonExIds(sec);
+      var a = nav.querySelector('a[data-id="' + sec.dataset.id + '"] .prog');
+      if (!ids.length) { a.textContent = ''; return; }
+      var done = ids.filter(function (i) { return progress[i]; }).length;
+      a.textContent = done + '/' + ids.length;
+      a.classList.toggle('full', done === ids.length);
+    });
+  }
+  function buildPagers() {
+    lessons.forEach(function (sec, i) {
+      var p = document.createElement('div'); p.className = 'pager';
+      if (i > 0) p.innerHTML += '<a href="#' + lessons[i - 1].dataset.id + '" class="prev"><small>Previous</small>' + esc(lessons[i - 1].dataset.title) + '</a>';
+      if (i < lessons.length - 1) p.innerHTML += '<a href="#' + lessons[i + 1].dataset.id + '" class="next"><small>Next</small>' + esc(lessons[i + 1].dataset.title) + '</a>';
+      sec.append(p);
+    });
+  }
+  function show() {
+    var id = (location.hash || '').replace('#', '');
+    var target = lessons.filter(function (s) { return s.dataset.id === id; })[0] || lessons[0];
+    lessons.forEach(function (s) { s.hidden = s !== target; });
+    Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) { a.classList.toggle('active', a.dataset.id === target.dataset.id); });
+    select.value = target.dataset.id;
+    Array.prototype.forEach.call(target.querySelectorAll('textarea'), function (t) { if (t._fit) t._fit(); });
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- SQL injection lab ----------
+  var loginMode = 'vuln';
+  var missionsDone = {};
+  try { missionsDone = JSON.parse(localStorage.getItem('sql-from-zero-missions-v1') || '{}') || {}; } catch (e) {}
+  function tick(m) {
+    missionsDone[m] = true;
+    try { localStorage.setItem('sql-from-zero-missions-v1', JSON.stringify(missionsDone)); } catch (e) {}
+    paintMissions();
+  }
+  function paintMissions() {
+    Array.prototype.forEach.call(document.querySelectorAll('#missions li'), function (li) { li.classList.toggle('done', !!missionsDone[li.dataset.m]); });
+  }
+  function highlightBuilt(parts) {
+    // parts: array of [text, isInput]; comment highlighting after first -- outside string is approximate
+    var html = '';
+    parts.forEach(function (p) { html += p[1] ? '<span class="inj">' + esc(p[0]) + '</span>' : esc(p[0]); });
+    return html;
+  }
+  function doLogin() {
+    var u = document.getElementById('loginUser').value, p = document.getElementById('loginPass').value;
+    var qEl = document.getElementById('loginQuery'), v = document.getElementById('loginVerdict');
+    if (!SQL) return;
+    var d = freshDb(), row = null, err = null;
+    try {
+      if (loginMode === 'vuln') {
+        var parts = [["SELECT id, username, role FROM users\nWHERE username = '", 0], [u, 1], ["' AND password = '", 0], [p, 1], ["'", 0]];
+        var sql = parts.map(function (x) { return x[0]; }).join('');
+        qEl.innerHTML = highlightBuilt(parts);
+        var res = d.exec(sql);
+        var last = res.length ? res[0] : null;
+        if (last && last.values.length) row = { cols: last.columns, vals: last.values[0], n: last.values.length };
+      } else {
+        qEl.innerHTML = esc("SELECT id, username, role FROM users\nWHERE username = ? AND password = ?\n\n-- values sent separately:\n-- ? 1 = ") + '<span class="inj">' + esc(JSON.stringify(u)) + '</span>' + esc('\n-- ? 2 = ') + '<span class="inj">' + esc(JSON.stringify(p)) + '</span>';
+        var st = d.prepare('SELECT id, username, role FROM users WHERE username = ? AND password = ?');
+        st.bind([u, p]);
+        if (st.step()) { var o = st.getAsObject(); row = { cols: ['id', 'username', 'role'], vals: [o.id, o.username, o.role], n: 1 }; }
+        st.free();
+      }
+    } catch (e) { err = e; }
+    var real = {};
+    try { var all = d.exec('SELECT username, password FROM users')[0]; all.values.forEach(function (r) { real[r[0]] = r[1]; }); } catch (e) {}
+    d.close();
+    if (err) { v.className = 'verdict bad'; v.textContent = 'Database error: ' + err.message + '. The app crashed and showed the raw error. That tells an attacker the input reaches SQL.'; return; }
+    if (!row) { v.className = 'verdict neutral'; v.textContent = 'Login failed. No matching user.'; return; }
+    var name = row.vals[1], role = row.vals[2];
+    var legit = real[name] === p && u === name;
+    v.className = 'verdict ' + (legit ? 'good' : 'bad');
+    v.textContent = (legit ? 'Logged in normally as ' : 'Logged in as ') + name + ' (role: ' + role + ')' + (legit ? '.' : ' without the right password. The query returned ' + row.n + ' row' + (row.n === 1 ? '' : 's') + '; the app used the first.');
+    if (!legit && loginMode === 'vuln') {
+      if (name === 'admin') tick('m1');
+      if (name === 'bob') tick('m2');
+    }
+  }
+  function doShop() {
+    if (!SQL) return;
+    var x = document.getElementById('shopInput').value;
+    var parts = [["SELECT name, price FROM products\nWHERE category = '", 0], [x, 1], ["' AND stock > 0", 0]];
+    var sql = parts.map(function (p) { return p[0]; }).join('');
+    document.getElementById('shopQuery').innerHTML = highlightBuilt(parts);
+    var out = document.getElementById('shopOut');
+    var d = freshDb();
+    try {
+      var res = d.exec(sql);
+      var r = res.length ? [res[0]] : [];
+      renderResults(out, r, 0);
+      if (!r.length) out.innerHTML = '<div class="msg info">No products found.</div>';
+      var flat = r.length ? JSON.stringify(r[0].values) : '';
+      if (/order\s+by\s+[12]\b/i.test(x) && r.length) shopState.orderOk = true;
+      if (flat.indexOf(d.exec('SELECT sqlite_version()')[0].values[0][0]) !== -1) tick('m4');
+      if (flat.indexOf('login_attempts') !== -1 && flat.indexOf('departments') !== -1) tick('m5');
+      if (flat.indexOf('Sup3rS3cret!') !== -1 && flat.indexOf('Winter2024') !== -1) tick('m6');
+      if (/substr/i.test(x) && /admin/i.test(x) && r.length && !/union/i.test(x) && /'S'/.test(x)) tick('m7');
+    } catch (e) {
+      out.innerHTML = '<div class="msg err">Warning: SQL error: ' + esc(e.message) + '</div>';
+      if (/ORDER BY term out of range/i.test(e.message)) tick('m3');
+    } finally { d.close(); }
+  }
+  var shopState = {};
+
+  function initLab() {
+    var modeBtns = document.querySelectorAll('#simLogin .mode button');
+    Array.prototype.forEach.call(modeBtns, function (b) {
+      b.addEventListener('click', function () {
+        loginMode = b.dataset.mode;
+        Array.prototype.forEach.call(modeBtns, function (o) { o.classList.toggle('on', o === b); });
+        doLogin();
+      });
+    });
+    document.getElementById('loginBtn').addEventListener('click', doLogin);
+    document.getElementById('shopBtn').addEventListener('click', doShop);
+    ['loginUser', 'loginPass'].forEach(function (id) { document.getElementById(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); }); });
+    document.getElementById('shopInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') doShop(); });
+    // show the built query before the engine loads, so the page reads complete
+    document.getElementById('loginQuery').innerHTML = highlightBuilt([["SELECT id, username, role FROM users\nWHERE username = '", 0], ['alice', 1], ["' AND password = '", 0], ['wrong-password', 1], ["'", 0]]);
+    document.getElementById('shopQuery').innerHTML = highlightBuilt([["SELECT name, price FROM products\nWHERE category = '", 0], ['Networking', 1], ["' AND stock > 0", 0]]);
+    paintMissions();
+  }
+
+  // ---------- playground ----------
+  function initPlayground() {
+    var ta = document.getElementById('playEditor'), out = document.getElementById('playOut');
+    function go() { if (SQL) runOn(db, ta.value, out); }
+    var fit = wireTextarea(ta, go);
+    document.getElementById('playRun').addEventListener('click', go);
+    Array.prototype.forEach.call(document.querySelectorAll('#quick button'), function (b) {
+      b.addEventListener('click', function () { ta.value = b.dataset.q; fit(); go(); });
+    });
+    runButtons.push(document.getElementById('playRun'));
+  }
+  function initResets() {
+    Array.prototype.forEach.call(document.querySelectorAll('.reset-db'), function (b) {
+      b.addEventListener('click', function () {
+        if (!SQL) return;
+        db.close(); db = freshDb();
+        var old = b.textContent; b.textContent = 'Database reset ✓';
+        setTimeout(function () { b.textContent = old; }, 1600);
+      });
+    });
+  }
+
+  // ---------- boot ----------
+  Array.prototype.forEach.call(document.querySelectorAll('script.demo'), buildDemo);
+  Array.prototype.forEach.call(document.querySelectorAll('.ex'), buildExercise);
+  buildNav(); buildPagers(); updateNav(); initLab(); initPlayground(); initResets();
+  window.addEventListener('hashchange', show);
+  show();
+
+  var status = document.getElementById('engineStatus'), statusText = document.getElementById('engineText');
+  if (typeof initSqlJs !== 'function') {
+    status.classList.add('failed'); statusText.textContent = 'SQL engine failed to load. Check your connection and reload.';
+    return;
+  }
+  initSqlJs().then(function (S) {
+    SQL = S; db = freshDb();
+    var ver = db.exec('SELECT sqlite_version()')[0].values[0][0];
+    status.classList.add('ready'); statusText.textContent = 'SQLite ' + ver + ' ready';
+    runButtons.forEach(function (b) { b.disabled = false; });
+  }).catch(function (e) {
+    status.classList.add('failed'); statusText.textContent = 'SQL engine error: ' + e.message;
+  });
+})();
+</script>
+
+</body></html>
